@@ -28,7 +28,7 @@
     "@verixa/shared-kernel": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^22.10.0",
+    "@types/node": "^26.6.6",
     "@verixa/testing-kit": "workspace:*",
     "@vitest/coverage-v8": "^5.1.0",
     "typescript": "^6.0.3",
