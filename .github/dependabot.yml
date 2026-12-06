@@ -41,6 +41,13 @@ updates:
       production-dependencies:
         dependency-type: production
         update-types: [minor, patch]
+    ignore:
+      # @types/node must match the Node major the code runs on (22, see
+      # package.json engines and the CI node-version). Newer majors describe
+      # APIs the runtime does not have, so they move with the runtime, like
+      # the node base image below.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "fix(deps)"
       prefix-development: "chore(deps)"
