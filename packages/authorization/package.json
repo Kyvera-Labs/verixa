@@ -19,7 +19,7 @@
   "devDependencies": {
     "@prisma/client": "7.9.0",
     "@testcontainers/postgresql": "^12.2.2",
-    "@types/node": "^22.10.0",
+    "@types/node": "^22.20.7",
     "@types/supertest": "^7.2.1",
     "@verixa/database": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
