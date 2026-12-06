@@ -116,6 +116,11 @@ overrides:
   # 1.4.2. Transitive via prisma's @prisma/dev, which pins 1.2.0 exactly.
   # Constrained to the 1.x line.
   valibot: "^1.4.2"
+  # minimatch 11.0.6-11.0.9: proto keys bypass the shared matcher cache's
+  # key weighting (GHSA-3924-r96c-gp9w, low), fixed in 11.0.10. Only the 11.x
+  # line is overridden; the 9.x and 10.x copies (Stryker, archiver) keep their
+  # own majors.
+  "minimatch@>=11.0.6 <11.0.10": "^11.0.10"
   # vite <=6.4.2: server.fs.deny bypass via a Windows alternate-data-stream
   # path. Transitive via vitest's own vite dependency; vitest 3.2.6+ accepts
   # vite ^5 || ^6, and pnpm was resolving the ^5 branch, which this advisory
