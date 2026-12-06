@@ -1,3 +1,7 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,6 +10,7 @@ import {
   evaluateQuarantine,
   recordFlakyTest,
   formatFlakyReportMarkdown,
+  scanDirectoryForQuarantines,
   type FlakyLedger,
   type QuarantineMetadata,
 } from "../../infra/ci/flaky-test-tracker.js";
@@ -232,6 +237,30 @@ describe("flaky-test-tracker (Issue 414)", () => {
       expect(md).toContain("### Expired Quarantines Alert");
       expect(md).toContain("tests/integration/old.spec.ts");
       expect(md).toContain("Action Required");
+    });
+  });
+
+  describe("scanDirectoryForQuarantines", () => {
+    it("skips excluded directories, so sample tags in tooling specs are not real quarantines", () => {
+      const root = mkdtempSync(join(tmpdir(), "quarantine-scan-"));
+      try {
+        mkdirSync(join(root, "ci"));
+        mkdirSync(join(root, "unit"));
+        const tag = 'it.skip("@quarantine(until=2026-01-01, reason=old)", () => {});\n';
+        writeFileSync(join(root, "ci", "sample.spec.ts"), tag);
+        writeFileSync(join(root, "unit", "real.spec.ts"), tag);
+        const now = new Date("2026-06-01T00:00:00Z");
+
+        const all = scanDirectoryForQuarantines(root, now);
+        const scoped = scanDirectoryForQuarantines(root, now, [join(root, "ci")]);
+
+        expect(all).toHaveLength(2);
+        expect(scoped).toHaveLength(1);
+        expect(scoped[0]?.metadata.testId).toContain("real.spec.ts");
+        expect(scoped[0]?.status).toBe("expired");
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
     });
   });
 });
