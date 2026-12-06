@@ -350,11 +350,15 @@ export function formatFlakyReportMarkdown(
 
 /**
  * Recursively scans directory for test files containing @quarantine tags.
+ * Directories in `excludeDirs` are skipped, for specs that hold sample tags
+ * as test data rather than real quarantines.
  */
 export function scanDirectoryForQuarantines(
   dir: string,
   referenceDate: Date = new Date(),
+  excludeDirs: readonly string[] = [],
 ): QuarantineEvaluation[] {
+  const excluded = new Set(excludeDirs.map((d) => resolve(d)));
   const evaluations: QuarantineEvaluation[] = [];
 
   function walk(currentDir: string): void {
@@ -365,7 +369,7 @@ export function scanDirectoryForQuarantines(
       const fullPath = join(currentDir, entry);
       const stat = statSync(fullPath);
       if (stat.isDirectory()) {
-        walk(fullPath);
+        if (!excluded.has(resolve(fullPath))) walk(fullPath);
       } else if (
         entry.endsWith(".test.ts") ||
         entry.endsWith(".spec.ts") ||
@@ -422,7 +426,8 @@ export function runFlakyTracker(options: FlakyCliOptions = {}): number {
     const testsDir = resolve(rootDir, "tests");
     quarantines = [
       ...scanDirectoryForQuarantines(packagesDir),
-      ...scanDirectoryForQuarantines(testsDir),
+      // tests/ci holds this tool's own spec, whose sample tags are test data.
+      ...scanDirectoryForQuarantines(testsDir, new Date(), [resolve(testsDir, "ci")]),
     ];
   }
 

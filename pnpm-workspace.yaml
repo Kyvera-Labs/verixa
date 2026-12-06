@@ -106,6 +106,21 @@ overrides:
   # @prisma/config, which pins effect exactly, so an override is the only
   # lever. Constrained to the 3.x line, same reasoning as nanoid above.
   effect: "^3.22.1"
+  # cross-spawn <7.1.1: command and argument injection on Windows through
+  # cmd.exe (GHSA-ghv9-86vm-4v8m critical, GHSA-m6qr-m48x-3xhh and
+  # GHSA-w3gc-668g-rf8f high). Transitive via execa and foreground-child.
+  # Constrained to the 7.x line: 8.0.0 drops `which` and changes behaviour.
+  cross-spawn: "^7.1.2"
+  # valibot <=1.4.1: record() issue paths can make flatten() throw for
+  # inherited Object property names (GHSA-5qjj-4xww-7phc, medium), fixed in
+  # 1.4.2. Transitive via prisma's @prisma/dev, which pins 1.2.0 exactly.
+  # Constrained to the 1.x line.
+  valibot: "^1.4.2"
+  # minimatch 11.0.6-11.0.9: proto keys bypass the shared matcher cache's
+  # key weighting (GHSA-3924-r96c-gp9w, low), fixed in 11.0.10. Only the 11.x
+  # line is overridden; the 9.x and 10.x copies (Stryker, archiver) keep their
+  # own majors.
+  "minimatch@>=11.0.6 <11.0.10": "^11.0.10"
   # vite <=6.4.2: server.fs.deny bypass via a Windows alternate-data-stream
   # path. Transitive via vitest's own vite dependency; vitest 3.2.6+ accepts
   # vite ^5 || ^6, and pnpm was resolving the ^5 branch, which this advisory
