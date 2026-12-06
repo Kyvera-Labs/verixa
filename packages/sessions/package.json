@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@testcontainers/postgresql": "^12.2.2",
-    "@types/node": "^22.10.0",
+    "@types/node": "^22.20.7",
     "@vitest/coverage-v8": "^5.1.2",
     "testcontainers": "^12.2.2",
     "tsx": "^4.23.13",
