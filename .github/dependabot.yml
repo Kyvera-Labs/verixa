@@ -48,6 +48,11 @@ updates:
       # the node base image below.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # semantic-release 26 requires Node >=26.13, but the release workflow
+      # runs on Node 22. Versions up to 25.x support Node 22.14+, so only
+      # 26 and later are ignored; lift this when the runtime moves.
+      - dependency-name: "semantic-release"
+        versions: [">=26.0.0"]
     commit-message:
       prefix: "fix(deps)"
       prefix-development: "chore(deps)"
