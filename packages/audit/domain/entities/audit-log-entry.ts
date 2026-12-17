@@ -45,7 +45,11 @@ export type AuditAction =
   | "audit.exported"
   | "audit.access_denied"
   // API key lifecycle
-  | "api_key.created";
+  | "api_key.created"
+  // Rate limiting & abuse prevention
+  | "rate_limiting.limit_exceeded"
+  | "rate_limiting.captcha_challenged"
+  | "rate_limiting.anomaly_flagged";
 
 /**
  * The genesis link.

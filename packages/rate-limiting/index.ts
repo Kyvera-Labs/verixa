@@ -122,3 +122,15 @@ export {
   type CompositeRateLimitResult,
   type RateLimitDenialReason,
 } from "./application/strategies/composite-strategy.js";
+
+// Application Abuse Audit Integration
+export {
+  AbuseAuditEmitter,
+  type AbuseAuditAction,
+  type AbuseAuditEvent,
+  type AbuseAuditRecordCommand,
+  type AbuseAuditRecorderPort,
+  type AnomalyFlaggedEvent,
+  type CaptchaChallengeIssuedEvent,
+  type RateLimitExceededEvent,
+} from "./application/abuse-audit-emitter.js";

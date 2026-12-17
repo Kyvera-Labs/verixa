@@ -142,9 +142,10 @@ export default tseslint.config(
                 "@verixa/sessions/*",
                 "@verixa/verification/*",
                 "@verixa/observability/*",
+                "@verixa/rate-limiting/*",
               ],
               message:
-                "Import from the package root (`@verixa/identity`, `@verixa/credentials`, `@verixa/mfa`, `@verixa/sessions`, `@verixa/audit`, `@verixa/authorization`, `@verixa/verification`, `@verixa/observability`), not a deep path — a context's domain/application internals are not part of its public API. See docs/guides/domain-modeling.md.",
+                "Import from the package root (`@verixa/identity`, `@verixa/credentials`, `@verixa/mfa`, `@verixa/sessions`, `@verixa/audit`, `@verixa/authorization`, `@verixa/verification`, `@verixa/observability`, `@verixa/rate-limiting`), not a deep path — a context's domain/application internals are not part of its public API. See docs/guides/domain-modeling.md.",
             },
             TESTING_KIT_BOUNDARY,
           ],
