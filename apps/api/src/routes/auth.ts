@@ -51,6 +51,9 @@ type RefreshBody = z.infer<typeof refreshBodyZodSchema>;
 const logoutBodyZodSchema = z.object({ sessionId: z.string().optional() }).strict();
 type LogoutBody = z.infer<typeof logoutBodyZodSchema>;
 
+const sessionIdParamsZodSchema = z.object({ sessionId: z.string() }).strict();
+type SessionIdParams = z.infer<typeof sessionIdParamsZodSchema>;
+
 const forgotPasswordBodyZodSchema = z.object({ email: z.string() }).strict();
 type ForgotPasswordBody = z.infer<typeof forgotPasswordBodyZodSchema>;
 
@@ -86,6 +89,11 @@ export function registerAuthRoutes<TLogger extends FastifyBaseLogger>(
   );
   const refreshBodySchema = registerZodSchema(app, "RefreshBody", refreshBodyZodSchema);
   const logoutBodySchema = registerZodSchema(app, "LogoutBody", logoutBodyZodSchema);
+  const sessionIdParamsSchema = registerZodSchema(
+    app,
+    "SessionIdParams",
+    sessionIdParamsZodSchema,
+  );
   const forgotPasswordBodySchema = registerZodSchema(
     app,
     "ForgotPasswordBody",
@@ -359,6 +367,85 @@ export function registerAuthRoutes<TLogger extends FastifyBaseLogger>(
       }
     },
   );
+
+  app.get("/sessions", async (request, reply) => {
+    try {
+      const userId = request.headers["x-user-id"] as string | undefined;
+      if (!userId) {
+        sendApiError(reply, "UNAUTHORIZED", "Authentication required.");
+        return;
+      }
+      if (container.sessions === undefined) {
+        sendApiError(reply, "NOT_IMPLEMENTED", "Sessions are not enabled.");
+        return;
+      }
+      const result = await container.sessions.listActiveSessions.execute({ userId });
+      if (Result.isErr(result)) {
+        sendDomainError(reply, result.error);
+        return;
+      }
+      await reply.status(200).send({ sessions: result.value });
+    } catch (error) {
+      sendError(reply, error);
+    }
+  });
+
+  app.delete<{ Params: SessionIdParams }>(
+    "/sessions/:sessionId",
+    { schema: { params: sessionIdParamsSchema } },
+    async (request, reply) => {
+      try {
+        const userId = request.headers["x-user-id"] as string | undefined;
+        if (!userId) {
+          sendApiError(reply, "UNAUTHORIZED", "Authentication required.");
+          return;
+        }
+        if (container.sessions === undefined) {
+          sendApiError(reply, "NOT_IMPLEMENTED", "Sessions are not enabled.");
+          return;
+        }
+        const active = await container.sessions.listActiveSessions.execute({ userId });
+        if (Result.isErr(active)) {
+          sendDomainError(reply, active.error);
+          return;
+        }
+        const owned = (active.value as Array<{ sessionId?: string; id?: string }>).some(
+          (s) => (s.sessionId ?? s.id) === request.params.sessionId,
+        );
+        if (!owned) {
+          sendApiError(reply, "NOT_FOUND", "Session not found.");
+          return;
+        }
+        await container.sessions.logout.execute({ sessionId: request.params.sessionId });
+        await reply.status(200).send({ status: "ok" });
+      } catch (error) {
+        sendError(reply, error);
+      }
+    },
+  );
+
+  app.post("/sessions/logout-everywhere", async (request, reply) => {
+    try {
+      const userId = request.headers["x-user-id"] as string | undefined;
+      if (!userId) {
+        sendApiError(reply, "UNAUTHORIZED", "Authentication required.");
+        return;
+      }
+      if (container.sessions === undefined) {
+        sendApiError(reply, "NOT_IMPLEMENTED", "Sessions are not enabled.");
+        return;
+      }
+      const result = await container.sessions.logoutEverywhere.execute({ userId });
+      if (Result.isErr(result)) {
+        sendDomainError(reply, result.error);
+        return;
+      }
+      reply.header("Set-Cookie", clearedSessionCookies());
+      await reply.status(200).send({ status: "ok" });
+    } catch (error) {
+      sendError(reply, error);
+    }
+  });
 
   app.post<{ Body: ForgotPasswordBody }>(
     "/forgot-password",
