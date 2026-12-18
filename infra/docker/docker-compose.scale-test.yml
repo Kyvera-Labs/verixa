@@ -1,0 +1,158 @@
+# Horizontal scale verification stack (Issue 409 / roadmap 455).
+#
+# Runs two production API images against one Postgres and one Redis, with
+# nginx round-robining requests between them. Both instances share the same
+# database, Redis, signing secret and proxy trust so any request can land on
+# either process. `/version` returns each instance's VERIXA_BUILD_VERSION,
+# making it possible to observe traffic reaching both replicas.
+#
+# Usage from the repository root:
+#   docker compose -f infra/docker/docker-compose.scale-test.yml up --build
+#   curl http://localhost:8080/version   # alternately api-1 and api-2
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: verixa
+      POSTGRES_PASSWORD: verixa
+      POSTGRES_DB: verixa
+    ports:
+      - "${SCALE_TEST_POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - verixa-scale-postgres-data:/var/lib/postgresql/data
+      - ../../infra/postgres/01-init-test-db.sh:/docker-entrypoint-initdb.d/01-init-test-db.sh:ro
+      - ../../infra/postgres/02-init-app-role.sh:/docker-entrypoint-initdb.d/02-init-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U verixa -d verixa"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - verixa-scale
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --appendfsync everysec
+    ports:
+      - "${SCALE_TEST_REDIS_PORT:-6380}:6379"
+    volumes:
+      - verixa-scale-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - verixa-scale
+
+  migration:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: build
+    image: verixa-scale-migration:local
+    restart: "no"
+    command: pnpm --filter @verixa/database run db:migrate:deploy
+    environment:
+      DATABASE_URL: postgres://verixa:verixa@postgres:5432/verixa
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - verixa-scale
+
+  api-1:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: production
+      args:
+        VERIXA_BUILD_VERSION: scale
+    image: verixa-scale-api:local
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOST: 0.0.0.0
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgres://verixa_app:verixa_app@postgres:5432/verixa
+      REDIS_URL: redis://redis:6379
+      SESSION_ACCESS_TOKEN_SECRET: ${SESSION_ACCESS_TOKEN_SECRET:-scale-test-session-secret-at-least-32-chars}
+      SESSION_MAX_CONCURRENT_SESSIONS: ${SESSION_MAX_CONCURRENT_SESSIONS:-5}
+      TRUST_PROXY: "true"
+      ENFORCE_HTTPS: "false"
+      VERIXA_BUILD_VERSION: api-1
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migration:
+        condition: service_completed_successfully
+    expose:
+      - "3000"
+    networks:
+      - verixa-scale
+
+  api-2:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: production
+      args:
+        VERIXA_BUILD_VERSION: scale
+    image: verixa-scale-api:local
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOST: 0.0.0.0
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgres://verixa_app:verixa_app@postgres:5432/verixa
+      REDIS_URL: redis://redis:6379
+      SESSION_ACCESS_TOKEN_SECRET: ${SESSION_ACCESS_TOKEN_SECRET:-scale-test-session-secret-at-least-32-chars}
+      SESSION_MAX_CONCURRENT_SESSIONS: ${SESSION_MAX_CONCURRENT_SESSIONS:-5}
+      TRUST_PROXY: "true"
+      ENFORCE_HTTPS: "false"
+      VERIXA_BUILD_VERSION: api-2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migration:
+        condition: service_completed_successfully
+    expose:
+      - "3000"
+    networks:
+      - verixa-scale
+
+  lb:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "${SCALE_TEST_PORT:-8080}:80"
+    volumes:
+      - ./scale-test-nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      api-1:
+        condition: service_healthy
+      api-2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - verixa-scale
+
+volumes:
+  verixa-scale-postgres-data:
+  verixa-scale-redis-data:
+
+networks:
+  verixa-scale:
+    driver: bridge

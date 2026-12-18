@@ -9,6 +9,7 @@ import type {
 } from "fastify";
 import type { Redis } from "ioredis";
 
+import { consumeRedisFixedWindow } from "../composition/redis-fixed-window.js";
 import { sendApiError } from "../http/error-response.js";
 
 import { applyRateLimitHeaders } from "./rate-limit-headers.js";
@@ -36,32 +37,18 @@ export class RateLimiterStore {
     const now = Date.now();
 
     if (this.redis) {
-      const redisKey = `ratelimit:${key}`;
-      const multi = this.redis.multi();
-      multi.incr(redisKey);
-      multi.pttl(redisKey);
-      const results = await multi.exec();
+      const redisKey = `ratelimit:http:${key}`;
+      const { count, ttlMs } = await consumeRedisFixedWindow(this.redis, redisKey, windowMs);
+      const resetAt = now + ttlMs;
+      const retryAfterSeconds = Math.max(1, Math.ceil(ttlMs / 1000));
+      const remaining = Math.max(0, limit - count);
 
-      if (results && results[0] && !results[0][0]) {
-        const count = results[0][1] as number;
-        let pttl = results[1] ? (results[1][1] as number) : -1;
-
-        if (count === 1 || pttl < 0) {
-          await this.redis.pexpire(redisKey, windowMs);
-          pttl = windowMs;
-        }
-
-        const resetAt = now + Math.max(0, pttl);
-        const retryAfterSeconds = Math.max(1, Math.ceil(pttl / 1000));
-        const remaining = Math.max(0, limit - count);
-
-        return {
-          allowed: count <= limit,
-          remaining,
-          resetAt,
-          retryAfterSeconds,
-        };
-      }
+      return {
+        allowed: count <= limit,
+        remaining,
+        resetAt,
+        retryAfterSeconds,
+      };
     }
 
     // In-memory fallback
