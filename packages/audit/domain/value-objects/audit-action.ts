@@ -37,6 +37,8 @@ export type AuditAction =
   | "verification.review.approved"
   | "verification.review.rejected"
   | "verification.review.more_info_requested"
+  // Compliance
+  | "compliance.erasure.override"
   // Audit context (self-referential: auditing access to audit logs)
   | "audit.log.queried"
   | "audit.log.exported"
@@ -76,6 +78,7 @@ export function isAuditAction(value: string): value is AuditAction {
     "verification.review.approved",
     "verification.review.rejected",
     "verification.review.more_info_requested",
+    "compliance.erasure.override",
     "audit.log.queried",
     "audit.log.exported",
     "audit.chain.verified",

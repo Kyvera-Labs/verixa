@@ -77,4 +77,25 @@ describe("registerContextRoutes governance wiring", () => {
     expect(res.statusCode).toBe(404);
     await app.close();
   });
+
+  it("mounts erasure endpoints and reports when the compliance use cases are unavailable", async () => {
+    const container = {
+      identity: {},
+      audit: {},
+      authorization: {},
+    } as unknown as Container;
+    const app = Fastify();
+    registerContextRoutes(app, container);
+    await app.ready();
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/compliance/erasure/requests",
+      headers: { "x-user-id": "usr_1" },
+      payload: {},
+    });
+    expect(res.statusCode).toBe(501);
+    expect(res.json<{ error: { code: string } }>().error.code).toBe("NOT_IMPLEMENTED");
+    await app.close();
+  });
 });

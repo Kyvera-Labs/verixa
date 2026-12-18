@@ -101,6 +101,7 @@ import {
 import { createCredentialRateLimiter } from "./composition/rate-limiting.js";
 import { registerAuditSubscribers } from "./composition/register-audit-subscribers.js";
 import { registerNotificationSubscribers } from "./composition/register-notification-subscribers.js";
+import type { ErasureWorkflowUseCases } from "./routes/compliance/erasure.js";
 import type { PolicyRouteDependencies } from "./routes/policy.js";
 
 /**
@@ -283,6 +284,8 @@ export interface Container {
   readonly rateLimiter?: RateLimiter;
   /** Compliance case management. Absent in partial test containers. */
   readonly governance?: GovernanceUseCases;
+  /** Erasure workflow. Supplied by the compliance application layer when enabled. */
+  readonly erasureWorkflow?: ErasureWorkflowUseCases;
   /**
    * Drains any queued audit writes, then releases the database connection.
    * Call on shutdown.
@@ -314,6 +317,8 @@ export interface ContainerOverrides {
   readonly rateLimiter?: RateLimiter | undefined;
   /** Notification subscribers and worker supplied by the notification phase. */
   readonly notificationComposition?: NotificationComposition | undefined;
+  /** Compliance erasure use cases supplied by the compliance package. */
+  readonly erasureWorkflow?: ErasureWorkflowUseCases | undefined;
 }
 
 /**
@@ -563,6 +568,9 @@ export function buildContainer(
     },
     authorization,
     governance: buildGovernance(authorization),
+    ...(overrides.erasureWorkflow === undefined
+      ? {}
+      : { erasureWorkflow: overrides.erasureWorkflow }),
     notifications: {
       worker: notificationComposition?.worker,
     },

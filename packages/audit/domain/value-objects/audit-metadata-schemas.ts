@@ -167,6 +167,14 @@ const verificationReviewMoreInfoRequestedSchema = reasonMetadataSchema.extend({
   reviewerId: z.string().optional(),
 });
 
+const complianceErasureOverrideSchema = z
+  .object({
+    decision: z.enum(["approve", "deny"]),
+    reason: z.string(),
+    organizationId: z.string(),
+  })
+  .strict();
+
 // Audit context schemas
 const auditLogQueriedSchema = z
   .object({
@@ -237,6 +245,8 @@ export const AUDIT_METADATA_SCHEMAS: Partial<Record<AuditAction, z.ZodTypeAny>> 
   "verification.review.approved": verificationReviewApprovedSchema,
   "verification.review.rejected": verificationReviewRejectedSchema,
   "verification.review.more_info_requested": verificationReviewMoreInfoRequestedSchema,
+  // Compliance
+  "compliance.erasure.override": complianceErasureOverrideSchema,
   // Audit
   "audit.log.queried": auditLogQueriedSchema,
   "audit.log.exported": auditLogExportedSchema,

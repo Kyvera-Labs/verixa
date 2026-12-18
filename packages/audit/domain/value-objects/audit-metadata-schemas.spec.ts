@@ -27,6 +27,20 @@ describe("validateAuditMetadata", () => {
     ).toThrow();
   });
 
+  it("validates the metadata for an erasure override audit event", () => {
+    expect(
+      validateAuditMetadata("compliance.erasure.override", {
+        decision: "approve",
+        reason: "Governance review completed.",
+        organizationId: "org_1",
+      }),
+    ).toEqual({
+      decision: "approve",
+      reason: "Governance review completed.",
+      organizationId: "org_1",
+    });
+  });
+
   describe("the permissive fallback for an action with no schema", () => {
     // Every action in the union has a schema today. These tests pin the
     // behaviour that takes over the first time one is added to `AuditAction`
