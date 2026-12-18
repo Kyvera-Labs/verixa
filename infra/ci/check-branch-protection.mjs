@@ -32,13 +32,26 @@ export function collectWorkflowCheckContexts(workflowsDir) {
     let inJobs = false;
     let currentJobId = null;
     let currentJobName = null;
+    let inMatrix = false;
+    /** @type {Map<string, string[]>} */
+    let currentMatrix = new Map();
 
     const flushJob = () => {
       if (currentJobId) {
-        contexts.add(currentJobName ?? currentJobId);
+        const baseName = currentJobName ?? currentJobId;
+        const matrixMatch = /\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}/.exec(baseName);
+        if (matrixMatch && currentMatrix.has(matrixMatch[1])) {
+          for (const value of currentMatrix.get(matrixMatch[1])) {
+            contexts.add(baseName.replace(matrixMatch[0], value));
+          }
+        } else {
+          contexts.add(baseName);
+        }
       }
       currentJobId = null;
       currentJobName = null;
+      inMatrix = false;
+      currentMatrix = new Map();
     };
 
     for (const line of lines) {
@@ -64,6 +77,25 @@ export function collectWorkflowCheckContexts(workflowsDir) {
         const nameMatch = /^    name:\s*(.+?)\s*$/.exec(line);
         if (nameMatch) {
           currentJobName = nameMatch[1].replace(/^['"]|['"]$/g, "").trim();
+          continue;
+        }
+      }
+
+      if (currentJobId && /^      matrix:\s*(#.*)?$/.test(line)) {
+        inMatrix = true;
+        continue;
+      }
+      if (inMatrix && /^    [A-Za-z0-9_-]+:/.test(line)) {
+        inMatrix = false;
+      }
+      if (inMatrix) {
+        const arrayMatch = /^        ([A-Za-z0-9_-]+):\s*\[([^\]]+)\]\s*$/.exec(line);
+        if (arrayMatch) {
+          const values = arrayMatch[2]
+            .split(",")
+            .map((v) => v.trim().replace(/^['"]|['"]$/g, ""))
+            .filter(Boolean);
+          currentMatrix.set(arrayMatch[1], values);
         }
       }
     }
