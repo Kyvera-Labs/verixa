@@ -40,6 +40,8 @@ not documented in this matrix will fail the CI build.
 | `PORT`                            | `integer (1-65535)`                                    |   No    | `3000`                                           | `3000` (ephemeral in tests)                           | `3000`                            | `3000`                         | TCP port the Fastify HTTP server binds and listens on.                                                              |
 | `HOST`                            | `string`                                               |   No    | `0.0.0.0`                                        | `127.0.0.1`                                           | `0.0.0.0`                         | `0.0.0.0`                      | Network interface to bind. `0.0.0.0` inside containers; `127.0.0.1` for restricted local execution.                 |
 | `LOG_LEVEL`                       | `enum(trace, debug, info, warn, error, fatal, silent)` |   No    | `info` (or `debug`)                              | `silent`                                              | `info`                            | `info` (or `warn`)             | Minimum log level for Pino structured logger. `silent` in unit test runs.                                           |
+| `SHUTDOWN_TIMEOUT_MS`             | `integer (1-120000)`                                   |   No    | `10000`                                          | `10000`                                               | `10000`                           | `10000`                        | Total graceful shutdown budget in milliseconds. Forced exit with code 1 when exceeded.                              |
+| `SHUTDOWN_DRAIN_DELAY_MS`         | `integer (0-120000, < SHUTDOWN_TIMEOUT_MS)`            |   No    | `5000`                                           | `0`                                                   | `5000`                            | `5000`                         | Time to advertise readiness=false before closing the listener so load balancers stop routing new traffic.           |
 | `DATABASE_URL`                    | `url`                                                  |   Yes   | `postgres://verixa:verixa@localhost:5432/verixa` | `postgres://verixa:verixa@localhost:5432/verixa_test` | Injected from Secrets Manager     | Injected from Secrets Manager  | Postgres connection string. Must target unprivileged `verixa_app` role in production.                               |
 | `DATABASE_POOL_SIZE`              | `integer (1-100)`                                      |   No    | `10`                                             | `5`                                                   | `10`                              | `10` (per instance budget)     | Maximum pool connections per instance. Start at 10; see `docs/performance/pool-sizing.md`.                          |
 | `DATABASE_POOL_TIMEOUT_SECONDS`   | `integer (1-300)`                                      |   No    | `10`                                             | `5`                                                   | `10`                              | `10`                           | Maximum seconds to wait for an available pool connection before shedding load with an error.                        |
@@ -109,10 +111,10 @@ is stopped or replaced:
 ```
 [Orchestrator] -- SIGTERM --> [apps/api (PID 1)]
                                   │
-                                  ├─ 1. Stop accepting new connections
-                                  ├─ 2. Complete active in-flight requests
-                                  ├─ 3. Flush audit write queues
-                                  ├─ 4. Disconnect Prisma & Redis pools
+                                  ├─ 1. Mark readiness draining (503, liveness stays 200)
+                                  ├─ 2. Hold the drain window so the load balancer stops routing
+                                  ├─ 3. Stop accepting new connections and complete in-flight requests
+                                  ├─ 4. Flush audit write queues and disconnect Prisma pools
                                   └─ 5. Exit cleanly with code 0
 ```
 
@@ -146,24 +148,36 @@ This guarantees `node` is PID 1 directly, with no shell process interposed.
 ### Bounded Grace Period & Connection Draining
 
 When `SIGTERM` or `SIGINT` is received, `apps/api` executes a coordinated shutdown sequence
-managed by `createShutdownHandler` in `apps/api/src/server.ts`:
+managed by `createShutdownHandler` in `apps/api/src/shutdown.ts` and wired in
+`apps/api/src/server.ts`:
 
 1. **Re-entrancy Protection**: Duplicate signals received while shutdown is already in
    progress are ignored.
-2. **Bounded Grace Period (`DEFAULT_SHUTDOWN_TIMEOUT_MS = 10,000`)**:
-   A fail-safe timer (10 seconds, matching Docker's default stop timeout) is initialized.
-   If in-flight requests or network teardowns hang, the timer triggers `process.exit(1)`
-   to prevent zombie container hangs.
-3. **HTTP Server Draining**: `app.close()` stops the Fastify HTTP server from accepting
-   new TCP connections and allows in-flight requests to complete.
-4. **Storage & Queue Draining**: `container.dispose()` flushes any pending entries in
-   `BatchedAuditWriter` to prevent data loss and disconnects Prisma (`prisma.$disconnect()`).
-5. **Clean Exit**: Once all teardown steps complete, the timer is cleared and the process
+2. **Readiness Drain Window (`SHUTDOWN_DRAIN_DELAY_MS`, default 5,000 ms)**:
+   The handler immediately flips the process to draining. `/health/ready` and the
+   compatibility `/health` check return `503`, while `/health/live` keeps returning `200`.
+   Holding that state before closing the listener gives load balancers time to remove the
+   instance from rotation without dropping requests that are already in flight.
+3. **Bounded Grace Period (`SHUTDOWN_TIMEOUT_MS`, default 10,000 ms)**:
+   A fail-safe timer bounds the entire sequence: drain window, in-flight requests, and
+   resource disposal. If draining has not finished when the timer fires, the process exits
+   with code 1 so the orchestrator is not left waiting on a stuck instance.
+4. **HTTP Server Draining**: `app.close()` stops the Fastify HTTP server from accepting
+   new TCP connections and waits for active requests to finish.
+5. **Storage & Queue Draining**: `container.dispose()` flushes any pending entries in
+   `BatchedAuditWriter`, stops the notification worker, and disconnects Prisma
+   (`prisma.$disconnect()`).
+6. **Clean Exit**: Once all teardown steps complete, the timer is cleared and the process
    exits with code 0.
-   This guide details the supported production deployment paths for Verixa:
 
-6. **Single-Host Deployment (Docker Compose):** Self-hosted or virtual machine deployment via `docker-compose.prod.yml`.
-7. **Platform-as-a-Service (PaaS / Fly.io):** Managed container deployment via `infra/docker/platform.toml`.
+Keep `SHUTDOWN_TIMEOUT_MS` below the orchestrator's termination grace period. The Fly.io
+manifest in `infra/docker/platform.toml` uses `kill_timeout = "15s"`, which leaves 5 seconds
+of headroom above the 10 second application budget.
+
+This guide details the supported production deployment paths for Verixa:
+
+- **Single-Host Deployment (Docker Compose):** Self-hosted or virtual machine deployment via `docker-compose.prod.yml`.
+- **Platform-as-a-Service (PaaS / Fly.io):** Managed container deployment via `infra/docker/platform.toml`.
 
 It also details production requirements for secrets management, pre-deploy migrations, the forward-only migration policy, and the zero-downtime expand/contract schema evolution checklist.
 

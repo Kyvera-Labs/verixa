@@ -21,6 +21,8 @@ describe("loadConfig", () => {
       PORT: 8080,
       HOST: "127.0.0.1",
       LOG_LEVEL: "warn",
+      SHUTDOWN_TIMEOUT_MS: 10_000,
+      SHUTDOWN_DRAIN_DELAY_MS: 5_000,
       DATABASE_URL: "postgres://user:pass@db.example.com:5432/verixa",
       DATABASE_POOL_SIZE: 10,
       DATABASE_POOL_TIMEOUT_SECONDS: 10,
@@ -63,6 +65,8 @@ describe("loadConfig", () => {
       PORT: 3000,
       HOST: "0.0.0.0",
       LOG_LEVEL: "info",
+      SHUTDOWN_TIMEOUT_MS: 10_000,
+      SHUTDOWN_DRAIN_DELAY_MS: 5_000,
       DATABASE_URL: "postgres://verixa:verixa@localhost:5432/verixa",
       DATABASE_POOL_SIZE: 10,
       DATABASE_POOL_TIMEOUT_SECONDS: 10,
@@ -233,6 +237,27 @@ describe("loadConfig", () => {
 
     expect(config.DATABASE_POOL_SIZE).toBe(25);
     expect(config.DATABASE_POOL_TIMEOUT_SECONDS).toBe(10);
+  });
+
+  it("accepts a configured shutdown timeout and drain delay", () => {
+    const config = loadConfig({
+      SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
+      SHUTDOWN_TIMEOUT_MS: "30000",
+      SHUTDOWN_DRAIN_DELAY_MS: "2000",
+    });
+
+    expect(config.SHUTDOWN_TIMEOUT_MS).toBe(30_000);
+    expect(config.SHUTDOWN_DRAIN_DELAY_MS).toBe(2_000);
+  });
+
+  it("rejects a drain delay that leaves no time to finish shutdown", () => {
+    expect(() =>
+      loadConfig({
+        SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
+        SHUTDOWN_TIMEOUT_MS: "5000",
+        SHUTDOWN_DRAIN_DELAY_MS: "5000",
+      }),
+    ).toThrowError(ConfigError);
   });
 
   it("rejects a pool size above a stock Postgres max_connections", () => {

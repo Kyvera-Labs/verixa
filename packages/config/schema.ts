@@ -141,6 +141,22 @@ export const rawEnvSchema = z.object({
   PORT: z.coerce.number().int().positive().max(65535).default(3000),
   HOST: z.string().min(1).default("0.0.0.0"),
   LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal", "silent"]).default("info"),
+
+  /**
+   * Total time allowed for graceful shutdown after SIGTERM/SIGINT, in milliseconds.
+   * Bounds the drain delay, in-flight request completion, and resource disposal.
+   * If draining exceeds this budget the process exits with code 1 so an orchestrator
+   * is not left waiting on a stuck instance.
+   */
+  SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().positive().max(120_000).default(10_000),
+
+  /**
+   * Time to advertise readiness=false before closing the HTTP listener, in milliseconds.
+   * Gives a load balancer time to stop routing new requests while in-flight requests
+   * continue to be served. Must be less than SHUTDOWN_TIMEOUT_MS.
+   */
+  SHUTDOWN_DRAIN_DELAY_MS: z.coerce.number().int().min(0).max(120_000).default(5_000),
+
   // Not yet read by any repository; present
   // now so it flows through the same validated, fail-fast config loading
   // as everything else, and so tooling like scripts/db-wait.mjs has one
@@ -406,6 +422,14 @@ export const rawEnvSchema = z.object({
 
 export const envSchema = rawEnvSchema
   .superRefine((config, ctx) => {
+    if (config.SHUTDOWN_DRAIN_DELAY_MS >= config.SHUTDOWN_TIMEOUT_MS) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["SHUTDOWN_DRAIN_DELAY_MS"],
+        message: "must be less than SHUTDOWN_TIMEOUT_MS so in-flight requests have time to drain",
+      });
+    }
+
     const error = corsConfigurationError(
       config.CORS_ALLOWED_ORIGINS,
       config.CORS_ALLOW_CREDENTIALS,

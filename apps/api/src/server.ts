@@ -41,11 +41,14 @@ const container = buildContainer();
 const logger =
   container.observability?.logger ?? createLogger({ name: "verixa-api", level: config.LOG_LEVEL });
 
+let isDraining = false;
+
 const app = buildApp({
   logger,
   container,
   metricsRecorder: container.observability?.metricsRecorder,
   healthCheckRegistry: container.observability?.healthCheckRegistry,
+  isDraining: () => isDraining,
   metricsEndpoint: config.METRICS_ENABLED,
   securityHeaders,
   cors: corsPolicy,
@@ -54,11 +57,18 @@ const app = buildApp({
 
 export {
   createShutdownHandler,
+  DEFAULT_SHUTDOWN_DRAIN_DELAY_MS,
   DEFAULT_SHUTDOWN_TIMEOUT_MS,
   type ShutdownOptions,
 } from "./shutdown.js";
 
-const shutdown = createShutdownHandler(app, container);
+const shutdown = createShutdownHandler(app, container, {
+  timeoutMs: config.SHUTDOWN_TIMEOUT_MS,
+  drainDelayMs: config.SHUTDOWN_DRAIN_DELAY_MS,
+  onDrainStart: () => {
+    isDraining = true;
+  },
+});
 
 process.on("SIGTERM", () => {
   void shutdown("SIGTERM");
