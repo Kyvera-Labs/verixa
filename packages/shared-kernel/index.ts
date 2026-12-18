@@ -35,6 +35,8 @@ export { InMemoryBruteForceAttemptStore } from "./infrastructure/in-memory-brute
 export { InMemoryEventPublisher } from "./infrastructure/in-memory-event-publisher.js";
 export { createLogger } from "./infrastructure/logger.js";
 export type { CreateLoggerOptions, Logger } from "./infrastructure/logger.js";
+export { SingleFlightCache } from "./infrastructure/single-flight-cache.js";
+export type { SingleFlightCacheStore } from "./infrastructure/single-flight-cache.js";
 export {
   assertValidTenantId,
   TENANT_CONTEXT_MECHANISM,
