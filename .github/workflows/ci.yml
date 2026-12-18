@@ -153,6 +153,19 @@ jobs:
       - name: Check formatting
         run: pnpm format:check
 
+      # Regenerate the Postman collection from the OpenAPI contract after
+      # formatting checks so the downloadable artifact stays in sync whenever
+      # openapi.yaml changes without tripping Prettier on generated JSON.
+      - name: Generate Postman collection
+        run: pnpm postman:generate
+
+      - name: Upload Postman collection artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: postman-collection
+          path: docs/api/*.json
+          retention-days: 30
+
       # Issue 389: Environment configuration matrix sync check.
       # Verifies that docs/guides/deployment.md stays in exact sync with
       # packages/config/schema.ts so new variables are never added without

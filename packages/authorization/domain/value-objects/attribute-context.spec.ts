@@ -110,5 +110,23 @@ describe("AttributeContext", () => {
       const context = AttributeContext.create({ resource: { ownerId: "user-2" } });
       expect(context.resolve("resource.sensitivity")).toBeUndefined();
     });
+
+    it("resolves nested paths with two or more dots segment by segment", () => {
+      const context = AttributeContext.create({
+        subject: { organization: { tier: "enterprise", region: { code: "us-east" } } },
+        resource: { owner: { department: "engineering" } },
+      });
+      expect(context.resolve("resource.owner.department")).toBe("engineering");
+      expect(context.resolve("subject.organization.tier")).toBe("enterprise");
+      expect(context.resolve("subject.organization.region.code")).toBe("us-east");
+    });
+
+    it("returns undefined for missing nested segments or paths through non-object values", () => {
+      const context = AttributeContext.create({
+        resource: { ownerId: "user-2", owner: { department: "engineering" } },
+      });
+      expect(context.resolve("resource.owner.missing")).toBeUndefined();
+      expect(context.resolve("resource.ownerId.nested")).toBeUndefined();
+    });
   });
 });
