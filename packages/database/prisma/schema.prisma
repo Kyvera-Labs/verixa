@@ -112,6 +112,7 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
   mfaMethods              MfaMethod[]
+  webauthnCredentials     WebAuthnCredential[]
   roleAssignments         UserRoleAssignment[]
   verificationRequests    VerificationRequest[]    @relation("VerificationRequestSubject")
   sessions                Session[]
@@ -667,11 +668,37 @@ model MfaMethod {
   createdAt DateTime @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  webauthnCredential WebAuthnCredential?
 
   @@index([userId])
   @@index([userId, status])
   @@map("mfa_methods")
+}
+
+/// WebAuthn / passkey credential bound to an `MfaMethod` and `User` (Issue 562).
+model WebAuthnCredential {
+  id String @id @db.Uuid
+
+  userId      String @map("user_id") @db.Uuid
+  mfaMethodId String @unique @map("mfa_method_id") @db.Uuid
+
+  credentialId    String   @unique @map("credential_id")
+  publicKey       String   @map("public_key")
+  signCounter     Int      @default(0) @map("sign_counter")
+  transports      String[]
+  attestationType String   @map("attestation_type")
+  aaguid          String?
+  deviceName      String?  @map("device_name")
+
+  createdAt  DateTime  @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mfaMethod MfaMethod @relation(fields: [mfaMethodId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("webauthn_credentials")
 }
 
 /// A logged-in session for a user (Issue 096). Maps to the `Session` entity in

@@ -46,12 +46,6 @@ export default tseslint.config(
       // workspace tsconfig, so project-service linting has no project to use.
       "infra/docker/scripts/**/*.mjs",
       "tests/**/*.mjs",
-      // Not built: written against a `webauthn_credentials` table that was
-      // never migrated. See the header comment on
-      // prisma-webauthn-credential-repository.ts.
-      "packages/mfa/infrastructure/persistence/prisma-webauthn-credential-repository.ts",
-      "packages/mfa/infrastructure/persistence/prisma-webauthn-credential-repository.spec.ts",
-      "packages/mfa/infrastructure/persistence/webauthn-credential-mapper.ts",
       // Deliberately vulnerable snippets for the security lint rules (Issue
       // 208). They exist to be *caught* by the fixture tests, so linting them
       // as repository code would make `pnpm lint` fail on purpose-built

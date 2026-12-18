@@ -197,6 +197,15 @@ const auditChainAnchoredSchema = z
   })
   .strict();
 
+const complianceErasureExecutedSchema = z
+  .object({
+    requestId: z.string().min(1),
+    eligibilityDecision: z.enum(["eligible", "ineligible", "partial"]),
+    tombstoneCounts: z.record(z.string(), z.number().int().nonnegative()),
+    occurredAt: z.string().min(1),
+  })
+  .strict();
+
 /**
  * The complete metadata schema registry.
  *
@@ -242,6 +251,8 @@ export const AUDIT_METADATA_SCHEMAS: Partial<Record<AuditAction, z.ZodTypeAny>> 
   "audit.log.exported": auditLogExportedSchema,
   "audit.chain.verified": auditChainVerifiedSchema,
   "audit.chain.anchored": auditChainAnchoredSchema,
+  // Compliance
+  "compliance.erasure.executed": complianceErasureExecutedSchema,
 };
 
 /**

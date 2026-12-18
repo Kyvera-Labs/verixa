@@ -137,4 +137,5 @@ export type {
   User as UserRow,
   MfaMethod as MfaMethodRow,
   VerificationRequest as VerificationRequestRow,
+  WebAuthnCredential as WebAuthnCredentialRow,
 } from "@prisma/client";
