@@ -1,0 +1,34 @@
+name: OpenAPI Drift Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: openapi-check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  openapi-check:
+    name: OpenAPI 3.1 Validity & Drift Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          node-version: "22"
+
+      - name: Build workspace packages
+        run: pnpm --filter @verixa/api^... run build
+
+      - name: Verify OpenAPI 3.1 spec and check for drift against docs/api/openapi.json
+        run: |
+          pnpm --filter @verixa/api exec tsx src/openapi/generate.ts
+          git diff --exit-code docs/api/openapi.json
+          pnpm --filter @verixa/api exec vitest run src/plugins/openapi.spec.ts

@@ -1,0 +1,11 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "../../..",
+    "paths": {
+      "@verixa/shared-kernel": ["../../../packages/shared-kernel/index.ts"]
+    }
+  },
+  "include": ["index.ts"]
+}

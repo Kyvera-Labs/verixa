@@ -10,3 +10,5 @@ sbom
 # prettier would reflow the exact line shapes the security rules are meant to
 # match, and one fixture contains a bidi control character on purpose.
 infra/ci/lint-security-fixtures
+# Generated OpenAPI 3.1 artifact (Issue 383), verified by openapi-check.yml.
+docs/api/openapi.json
