@@ -148,8 +148,10 @@ export const rawEnvSchema = z.object({
   DATABASE_URL: z.string().url().default("postgres://verixa:verixa@localhost:5432/verixa"),
 
   /**
-   * Maximum Postgres connections this process holds open. Size it as peak concurrent database
-   * requests divided by app instances, rounded up modestly, not as high as the database allows.
+   * Maximum Postgres connections this process holds open. Start at 10 per instance, then apply the
+   * budget formula in docs/performance/pool-sizing.md: keep the total across app instances at or
+   * below 80% of Postgres `max_connections` and clamp the per-instance pool at 10. Local sweeps
+   * showed 20 and 40 did not improve throughput and worsened p95 under contention.
    *
    * Raising it rarely fixes pool timeouts: each connection is a separate Postgres process, and
    * beyond the available cores they compete for CPU and locks, so throughput falls. Timeouts under

@@ -120,9 +120,16 @@ into SQL text — an injection sink in the one place where a mistake defeats
 tenant isolation entirely. `set_config()` is an ordinary function call and
 binds its arguments normally.
 
-If PgBouncer is introduced later, it must run in **session or transaction
-pooling mode with transactions intact**. Statement-level pooling would break
-this outright by splitting a transaction across connections.
+PgBouncer must run in **transaction pooling mode** (the reference configuration
+is `infra/docker/pgbouncer.ini`). It keeps one Postgres connection for the whole
+transaction, so the transaction-local setting above, RLS checks, and row locks
+stay on the same backend until commit or rollback. Statement pooling is
+incompatible: it releases the connection between statements, splitting the
+transaction and losing the tenant setting. Session pooling preserves
+correctness but holds a database connection for each client session, defeating
+the multiplexing benefit. See
+[the database guide](../guides/database.md#pgbouncer-transaction-pooling) for
+the full compatibility audit.
 
 ## Verification
 
