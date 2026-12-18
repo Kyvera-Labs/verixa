@@ -82,12 +82,20 @@ export interface PgPoolConfig {
  * Translates a connection string into node-postgres pool settings. The pg driver adapter ignores
  * Prisma's `connection_limit` and `pool_timeout` URL parameters, so they are removed from the URL
  * and mapped to `max` and `connectionTimeoutMillis`. Values in the URL win over `defaults`.
+ *
+ * Prisma's older PgBouncer compatibility flags (`pgbouncer` and `statement_cache_size`) are also
+ * removed. The pg driver adapter sends unnamed, parameterized statements and keeps no client-side
+ * named statement cache, so those flags have no meaning here and should not be forwarded to
+ * node-postgres as connection options.
  */
 export function pgPoolConfig(connectionString: string, defaults: PoolDefaults = {}): PgPoolConfig {
   const url = new URL(connectionString);
+  const originalParamCount = url.searchParams.size;
   const limit = takeIntegerParam(url, "connection_limit", 1) ?? defaults.poolSize;
   const timeout = takeIntegerParam(url, "pool_timeout", 0) ?? defaults.poolTimeoutSeconds;
-  const rewritten = url.searchParams.size !== new URL(connectionString).searchParams.size;
+  url.searchParams.delete("pgbouncer");
+  url.searchParams.delete("statement_cache_size");
+  const rewritten = url.searchParams.size !== originalParamCount;
   return {
     // Untouched unless a parameter was removed, so a URL with unusual
     // escaping is never re-serialised needlessly.

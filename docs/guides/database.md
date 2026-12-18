@@ -371,8 +371,46 @@ operators tune ordinary validated config instead of hand-editing query
 strings. A `connection_limit` or `pool_timeout` parameter already in
 `DATABASE_URL` still overrides them.
 
-**Sizing:** `pool size ≈ (peak concurrent requests touching the database) /
-(number of app instances)`, rounded up modestly.
+Prisma's legacy PgBouncer flags (`pgbouncer=true`, `statement_cache_size=0`) are
+accepted and removed before the URL reaches node-postgres. The pg driver
+adapter sends unnamed statements and keeps no client-side named statement
+cache, so those flags do not need to be forwarded as connection options.
+
+### Sizing formula
+
+The validated starting point is **10 connections per app instance**, bounded by
+the database connection budget:
+
+```text
+postgres_connection_budget = floor(max_connections × 0.8)
+pool_per_instance = clamp(floor(postgres_connection_budget / app_instances), 1, 10)
+```
+
+The 20% reserve keeps headroom for migrations, monitoring, `psql`, and backups.
+The upper clamp of 10 comes from a local sweep across pool sizes 5, 10, 20, and
+40 ([pool-sizing measurements](../performance/pool-sizing.md)): pool 10 was the
+knee, while 20 and 40 did not improve throughput and worsened tail latency
+under contention. At 50 concurrent reads the sweep measured 8,110
+requests/second with a p95 of 8.4 ms at pool 10, versus 4,423/second at 28.9 ms
+with pool 20 and 5,481/second at 12.0 ms with pool 40. In the read-and-update
+transaction mix, pool 10 sustained 494 transactions/second at 112.2 ms p95,
+while pool 20 fell to 375/second at 169.5 ms p95 and pool 40 to 297/second at
+322.4 ms p95.
+
+Those measurements came from an 8-vCPU WSL2 host running Postgres 18.7, Node
+24, Prisma 7.9, and PgBouncer 1.25.1. They establish the shape of the curve and
+the default, not a portable capacity target; re-run the load harness against
+the hardware and network path you will operate. The separate auth and admin
+load-test reports were not available when this was measured, so the numbers
+above are reproducible local measurements rather than substitutes for those
+reports.
+
+When PgBouncer is in front of Postgres, keep the app-side pool at 10 per
+instance and cap the backend instead (`default_pool_size = 10`,
+`max_db_connections = 80` in the reference configuration). Extra app instances
+multiply client connections to PgBouncer, not Postgres connections. Scale out by
+adding app instances or PgBouncer capacity until the Postgres budget is the
+constraint; do not raise the per-instance pool above 10 without new evidence.
 
 ### Why "just increase the pool size" usually makes things worse
 
@@ -394,8 +432,79 @@ and crossing it changes the failure from "requests queue" to "connections
 refused" — much harder to diagnose. Remember instances share that budget: ten
 app instances at 20 each is 200, and everything past 100 fails outright.
 
-Load testing that would validate these defaults empirically is Phase 23; the
-numbers here are conservative starting points, not measured optima.
+### Before and after connection exhaustion
+
+The production template previously suggested `DATABASE_POOL_SIZE=20`. Six app
+instances at that setting reserve 120 client slots against a stock
+`max_connections = 100`. A local reproduction with six Prisma clients, pool 20,
+and 20 queries each against `max_connections = 100` completed 89 of 120 queries
+and failed the remaining 31 with Postgres error `53300` ("sorry, too many
+clients already"), with sampled backend count peaking at 99.
+
+After the retune, the production template starts at 10 per instance and the
+reference PgBouncer configuration caps the backend at `default_pool_size = 10`
+and `max_db_connections = 80`. A matching six-client, 120-operation run through
+PgBouncer in transaction mode completed all 120 operations with a sampled peak
+of about 9 backend connections. If the backend pool is still saturated, the
+10-second `DATABASE_POOL_TIMEOUT_SECONDS` and PgBouncer's
+`query_wait_timeout = 30` fail queued work in bounded time instead of hanging
+indefinitely.
+
+## PgBouncer transaction pooling
+
+For horizontal scale, place PgBouncer in front of Postgres and point the
+application's `DATABASE_URL` at PgBouncer (port 6432). The reference
+configuration lives in
+[`infra/docker/pgbouncer.ini`](../../infra/docker/pgbouncer.ini). It uses
+`pool_mode = transaction`, SCRAM authentication, `default_pool_size = 10`,
+`max_db_connections = 80`, `max_client_conn = 1200`, and
+`max_prepared_statements = 0`. The credentials belong in
+`/etc/pgbouncer/userlist.txt`, provisioned as a secret; nothing real belongs in
+the committed config.
+
+Transaction pooling pins one Postgres server connection for the duration of a
+transaction and returns it to the pool at `COMMIT` or `ROLLBACK`. That is the
+only pooling mode that both multiplexes many app clients onto a small backend
+pool and preserves the transaction semantics Verixa relies on:
+
+- **Session pooling** is compatible, but holds a Postgres connection for the
+  entire client session. App instances that keep long-lived pools get almost no
+  multiplexing benefit, so it is rejected for horizontal scale.
+- **Statement pooling** releases the server connection after every statement.
+  It breaks `$transaction`, splits `set_config(..., true)` away from the
+  statements it scopes, and makes `FOR UPDATE ... SKIP LOCKED` meaningless.
+  It is rejected outright.
+
+`server_reset_query_always` stays `0`. PgBouncer runs `DISCARD ALL` only in
+session pooling; transaction mode has no session state to reset, and forcing a
+reset after every transaction adds a round trip for no benefit.
+
+### Compatibility audit
+
+Every session-scoped feature or feature that could become session-scoped was
+checked across `packages/` and `apps/`:
+
+| Feature or pattern                                                                                              | Where it appears                                                                                       | Transaction-mode status                  | Decision                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tenant context with `set_config('app.current_organization_id', ..., true)` and RLS `current_setting(..., true)` | `prisma-tenant-context.ts`, RLS migrations                                                             | Compatible                               | Transaction-local; discarded at commit or rollback while the transaction stays on one server connection. The PgBouncer integration test verifies no context leaks between pooled transactions.                                                                              |
+| Prisma interactive transactions and savepoints                                                                  | `$transaction`; `@prisma/adapter-pg` emits `BEGIN`/`COMMIT`/`ROLLBACK` and `SAVEPOINT` for nested work | Compatible                               | PgBouncer holds the server connection until the transaction ends, so savepoints and rollbacks stay on the same backend.                                                                                                                                                     |
+| Row locks with `FOR UPDATE SKIP LOCKED`                                                                         | `PrismaVerificationRequestRepository.claimNextInReview`                                                | Compatible                               | Row locks are held until transaction end, not session end. The PgBouncer integration test holds one lock and proves a concurrent transaction skips the row.                                                                                                                 |
+| `SET TRANSACTION ISOLATION LEVEL`                                                                               | Emitted by `@prisma/adapter-pg` when an isolation level is supplied                                    | Compatible                               | Issued inside the pinned transaction and discarded with it. No code currently overrides the default isolation level.                                                                                                                                                        |
+| Protocol-level named prepared statements and statement caches                                                   | `@prisma/adapter-pg`                                                                                   | Not used                                 | With no `statementNameGenerator`, the adapter sends unnamed statements and keeps no client-side named cache. `max_prepared_statements = 0` makes that explicit. Enabling named statements later requires PgBouncer prepared-statement tracking plus a new integration test. |
+| Prisma PgBouncer URL flags (`pgbouncer`, `statement_cache_size`)                                                | `packages/database/index.ts`                                                                           | Eliminated                               | `pgPoolConfig()` accepts and removes them before node-postgres sees the URL. The pg adapter does not use these Prisma flags, and forwarding them as libpq options is misleading.                                                                                            |
+| Session-level `SET` / `SET SESSION`                                                                             | None                                                                                                   | Not used                                 | Would outlive a transaction and leak across clients. Tenant context deliberately uses `set_config(..., is_local => true)` instead because it is both transaction-local and parameterized.                                                                                   |
+| Advisory locks (`pg_advisory_lock`)                                                                             | None                                                                                                   | Not used                                 | Rejected for the audit chain (see `docs/performance/audit-write-throughput.md`). If introduced later, only `pg_advisory_xact_lock` inside a transaction is transaction-pool safe; session advisory locks need a dedicated session pool.                                     |
+| `LISTEN` / `NOTIFY`                                                                                             | None                                                                                                   | Not used                                 | Listener state is session-scoped. A future subscriber must own a dedicated session-mode connection, never share the transaction pool.                                                                                                                                       |
+| Temporary tables, cursors, and session variables                                                                | None                                                                                                   | Not used                                 | All are session-scoped and would leak or fail across clients. Use CTEs or ordinary tables and keyset pagination (already used by the audit and policy APIs).                                                                                                                |
+| Migrations, DDL, backup/restore, and scratch test databases                                                     | `prisma migrate deploy`, `pg_dump`/`pg_restore`, `CREATE`/`DROP DATABASE` in test harnesses            | **Accepted exception: connect directly** | `prisma migrate deploy` uses a session-level advisory lock and DDL is not application traffic. Backup/restore and database creation also require a direct admin connection. These paths use the database owner URL against Postgres, never PgBouncer.                       |
+
+`tests/integration/pgbouncer-transaction-mode.spec.ts` proves the application
+paths through a real PgBouncer container using the reference config. It runs
+repeated parameterized queries, verifies RLS tenant context does not leak
+between transactions, and verifies `FOR UPDATE SKIP LOCKED` across concurrent
+transactions. The suite uses isolated Postgres and PgBouncer containers, skips
+when Docker is unavailable locally, and fails at collection when
+`REQUIRE_DATABASE_TESTS=1` so CI cannot silently skip it.
 
 ## Soft delete
 

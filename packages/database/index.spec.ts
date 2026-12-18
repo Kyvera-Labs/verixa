@@ -112,6 +112,19 @@ describe("pgPoolConfig", () => {
     });
   });
 
+  it("strips PgBouncer compatibility flags while preserving real connection options", () => {
+    const config = pgPoolConfig(
+      `${base}?pgbouncer=true&statement_cache_size=0&sslmode=require&application_name=verixa-api`,
+      { poolSize: 10, poolTimeoutSeconds: 10 },
+    );
+
+    expect(config).toEqual({
+      connectionString: `${base}?sslmode=require&application_name=verixa-api`,
+      max: 10,
+      connectionTimeoutMillis: 10_000,
+    });
+  });
+
   it("sets no pool options when neither the URL nor the defaults do", () => {
     expect(pgPoolConfig(base)).toEqual({ connectionString: base });
   });
