@@ -73,11 +73,14 @@ import {
   InMemorySessionAuditLogger,
   IssueSession,
   JwtTokenSigner,
+  ListActiveSessions,
   Logout,
+  LogoutEverywhere,
   PrismaSessionRepository,
   RefreshAccessToken,
   SessionExpiryPolicy,
   SigningKeyProvider,
+  type TokenSigner,
 } from "@verixa/sessions";
 import {
   BruteForcePolicy,
@@ -256,6 +259,10 @@ export interface SessionUseCases {
   readonly issueSession: IssueSession;
   readonly refreshAccessToken: RefreshAccessToken;
   readonly logout: Logout;
+  readonly listActiveSessions: ListActiveSessions;
+  readonly logoutEverywhere: LogoutEverywhere;
+  /** Verifies bearer access tokens so session routes identify the caller from a signed token. */
+  readonly accessTokens: TokenSigner;
 }
 
 export interface GovernanceUseCases {
@@ -594,6 +601,21 @@ export function buildContainer(
         rateLimiter,
       ),
       logout: new Logout(new PrismaSessionRepository(prisma), new InMemoryRevocationList()),
+      listActiveSessions: new ListActiveSessions(
+        new PrismaSessionRepository(prisma),
+        SessionExpiryPolicy.default(),
+      ),
+      logoutEverywhere: new LogoutEverywhere(
+        new PrismaSessionRepository(prisma),
+        new InMemoryRevocationList(),
+      ),
+      accessTokens: new JwtTokenSigner(
+        new SigningKeyProvider({
+          secret:
+            process.env["SESSION_ACCESS_TOKEN_SECRET"] ??
+            "verixa-development-secret-key-at-least-32-chars-long",
+        }),
+      ),
     },
     mfa: {
       registerWebAuthnCredential,
