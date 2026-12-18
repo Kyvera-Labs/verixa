@@ -1,11 +1,10 @@
-import { asId, type Id } from "@verixa/shared-kernel";
-import type { WebAuthnCredential as PrismaWebAuthnCredential } from "@prisma/client";
+import type { WebAuthnCredentialRow as PrismaWebAuthnCredential } from "@verixa/database";
+import { asId } from "@verixa/shared-kernel";
 
 import {
   WebAuthnCredential,
   type AuthenticatorTransport,
 } from "../../domain/entities/webauthn-credential.js";
-import type { MfaMethodId } from "../../domain/entities/mfa-method.js";
 
 export class WebAuthnCredentialMapper {
   static toDomain(raw: PrismaWebAuthnCredential): WebAuthnCredential {
@@ -16,8 +15,10 @@ export class WebAuthnCredentialMapper {
       credentialId: raw.credentialId,
       publicKey: raw.publicKey,
       signCounter: raw.signCounter,
-      transports: (raw.transports ?? []) as AuthenticatorTransport[],
+      transports: raw.transports as AuthenticatorTransport[],
       attestationType: raw.attestationType,
+      aaguid: raw.aaguid ?? undefined,
+      deviceName: raw.deviceName ?? undefined,
       createdAt: raw.createdAt,
       lastUsedAt: raw.lastUsedAt ?? undefined,
     });
@@ -33,6 +34,8 @@ export class WebAuthnCredentialMapper {
       signCounter: credential.signCounter,
       transports: [...credential.transports],
       attestationType: credential.attestationType,
+      aaguid: credential.aaguid ?? null,
+      deviceName: credential.deviceName ?? null,
       createdAt: credential.createdAt,
       lastUsedAt: credential.lastUsedAt ?? null,
     };

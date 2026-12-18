@@ -1,93 +1,96 @@
-/**
- * Not built: excluded from this package's `tsconfig.json` and `eslint.config.mjs`, and not
- * exported. There is no `webauthn_credentials` table or `WebAuthnCredential` model in the Prisma
- * schema yet. Kept as a starting point (see docs/QUARANTINE.md).
- *
- * To enable it: add the model and a migration, align the method signatures with
- * `application/ports/webauthn-credential-repository.ts` (`findByCredentialId`, `findByUserId`,
- * `findByMfaMethodId`; no `findById` or `delete`), and remove the three excluded paths from
- * `tsconfig.json`.
- */
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@verixa/database";
+import { ConflictError, type Id } from "@verixa/shared-kernel";
+
 import type { WebAuthnCredentialRepository } from "../../application/ports/webauthn-credential-repository.js";
-import type { UserId } from "../../domain/entities/mfa-method.js";
-import type {
-  WebAuthnCredential,
-  WebAuthnCredentialId,
-} from "../../domain/entities/webauthn-credential.js";
+import type { MfaMethodId } from "../../domain/entities/mfa-method.js";
+import type { WebAuthnCredential } from "../../domain/entities/webauthn-credential.js";
+
 import { mapPrismaError } from "./error-mapper.js";
 import { WebAuthnCredentialMapper } from "./webauthn-credential-mapper.js";
+
+const ENTITY = "WebAuthnCredential";
 
 export class PrismaWebAuthnCredentialRepository implements WebAuthnCredentialRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async findById(id: WebAuthnCredentialId): Promise<WebAuthnCredential | undefined> {
-    try {
-      const row = await this.prisma.webAuthnCredential.findUnique({
-        where: { id },
-      });
-      return row ? WebAuthnCredentialMapper.toDomain(row) : undefined;
-    } catch (error) {
-      throw mapPrismaError(error);
-    }
-  }
-
-  async findByCredentialId(credentialId: string): Promise<WebAuthnCredential | undefined> {
+  async findByCredentialId(credentialId: string): Promise<WebAuthnCredential | null> {
     try {
       const row = await this.prisma.webAuthnCredential.findUnique({
         where: { credentialId },
       });
-      return row ? WebAuthnCredentialMapper.toDomain(row) : undefined;
+      return row ? WebAuthnCredentialMapper.toDomain(row) : null;
     } catch (error) {
-      throw mapPrismaError(error);
+      mapPrismaError(error, ENTITY);
     }
   }
 
-  async findByUserId(userId: UserId): Promise<readonly WebAuthnCredential[]> {
+  async findByUserId(userId: Id<"UserId">): Promise<WebAuthnCredential[]> {
     try {
       const rows = await this.prisma.webAuthnCredential.findMany({
         where: { userId },
       });
       return rows.map((row) => WebAuthnCredentialMapper.toDomain(row));
     } catch (error) {
-      throw mapPrismaError(error);
+      mapPrismaError(error, ENTITY);
+    }
+  }
+
+  async findByMfaMethodId(mfaMethodId: MfaMethodId): Promise<WebAuthnCredential | null> {
+    try {
+      const row = await this.prisma.webAuthnCredential.findUnique({
+        where: { mfaMethodId },
+      });
+      return row ? WebAuthnCredentialMapper.toDomain(row) : null;
+    } catch (error) {
+      mapPrismaError(error, ENTITY);
     }
   }
 
   async save(credential: WebAuthnCredential): Promise<void> {
     try {
       const data = WebAuthnCredentialMapper.toPersistence(credential);
-      await this.prisma.webAuthnCredential.upsert({
-        where: { id: credential.id },
-        create: data,
-        update: {
+
+      // Atomic counter-regression guard: only update an existing row when the
+      // incoming signCounter is >= the persisted signCounter. A cloned
+      // authenticator replaying an older counter leaves count === 0.
+      const updated = await this.prisma.webAuthnCredential.updateMany({
+        where: {
+          id: credential.id,
+          signCounter: { lte: credential.signCounter },
+        },
+        data: {
           publicKey: data.publicKey,
           signCounter: data.signCounter,
           transports: data.transports,
           attestationType: data.attestationType,
+          aaguid: data.aaguid,
+          deviceName: data.deviceName,
           lastUsedAt: data.lastUsedAt,
         },
       });
-    } catch (error) {
-      throw mapPrismaError(error);
-    }
-  }
 
-  async delete(id: WebAuthnCredentialId): Promise<void> {
-    try {
-      await this.prisma.webAuthnCredential.delete({
-        where: { id },
-      });
-    } catch (error) {
-      // If not found or already deleted, treat as idempotent success or map if needed
-      try {
-        throw mapPrismaError(error);
-      } catch (err: any) {
-        if (err.code === "NOT_FOUND") {
-          return;
-        }
-        throw err;
+      if (updated.count > 0) {
+        return;
       }
+
+      const existing = await this.prisma.webAuthnCredential.findUnique({
+        where: { id: credential.id },
+        select: { id: true, signCounter: true },
+      });
+
+      if (existing !== null) {
+        throw new ConflictError(
+          `Sign counter regression detected for WebAuthnCredential ${credential.id}: ` +
+            `persisted ${existing.signCounter} > incoming ${credential.signCounter}.`,
+        );
+      }
+
+      await this.prisma.webAuthnCredential.create({ data });
+    } catch (error) {
+      if (error instanceof ConflictError) {
+        throw error;
+      }
+      mapPrismaError(error, ENTITY);
     }
   }
 }

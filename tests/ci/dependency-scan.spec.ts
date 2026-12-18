@@ -266,7 +266,9 @@ describe("dependency-scan baseline", () => {
 
 describe("dependency-scan fixtures and workflow", () => {
   it("pins intentionally vulnerable production dependencies", () => {
-    const manifest = JSON.parse(readFileSync(dependencyScanFixture("package.json"), "utf8")) as {
+    const manifest = JSON.parse(
+      readFileSync(dependencyScanFixture("package.fixture.json"), "utf8"),
+    ) as {
       dependencies: Record<string, string>;
     };
 
