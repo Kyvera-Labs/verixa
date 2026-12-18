@@ -5,6 +5,7 @@ import {
   HealthCheckRegistry,
   NoopMetricsRecorder,
   PrometheusMetricsRecorder,
+  type DatabasePoolStats,
   type Logger,
   type MetricsRecorder,
 } from "@verixa/observability";
@@ -22,6 +23,8 @@ export interface ObservabilityOptions {
   readonly logLevel?: string | undefined;
   readonly prisma?: { $queryRaw: (template: TemplateStringsArray) => Promise<unknown> } | undefined;
   readonly redis?: { ping: () => Promise<string> } | undefined;
+  readonly poolStats?: (() => DatabasePoolStats | undefined) | undefined;
+  readonly poolUtilizationThresholdPercent?: number | undefined;
   readonly metricsRecorder?: MetricsRecorder | undefined;
   readonly healthCheckTimeoutMs?: number | undefined;
 }
@@ -67,6 +70,8 @@ export function createObservabilityComponents(
       createPostgresHealthCheck(options.prisma, {
         timeoutMs: options.healthCheckTimeoutMs ?? 2000,
         required: true,
+        poolStats: options.poolStats,
+        poolUtilizationThresholdPercent: options.poolUtilizationThresholdPercent,
       }),
     );
   }

@@ -172,6 +172,17 @@ export const rawEnvSchema = z.object({
   DATABASE_POOL_TIMEOUT_SECONDS: z.coerce.number().int().positive().max(300).default(10),
 
   /**
+   * Readiness probe fails when active Postgres pool connections exceed this
+   * percentage of the configured pool size (`DATABASE_POOL_SIZE` or a
+   * `connection_limit` in `DATABASE_URL`).
+   *
+   * This belongs to readiness, not liveness. A saturated pool means the
+   * process is healthy but should stop receiving new traffic until connections
+   * free up; restarting it would only drop in-flight requests.
+   */
+  HEALTH_DB_POOL_UTILIZATION_THRESHOLD: z.coerce.number().int().min(1).max(100).default(80),
+
+  /**
    * Connection string for the revocation-list store used by
    * `@verixa/sessions`'s `RedisRevocationList`.
    *

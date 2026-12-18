@@ -1,0 +1,94 @@
+name: Performance gate
+
+# Benchmarks are expensive and sensitive to runner load, so this workflow does
+# not run on every pull request. It runs nightly, on demand, and on pull
+# requests labelled `performance` (including later pushes while that label is
+# present). The comparison itself is blocking: a regression beyond the stored
+# baseline fails this check. See docs/performance/performance-gate.md.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  pull_request:
+    types: [labeled, synchronize]
+
+# Read-only token: the job only reads the repository, runs the benchmark, and
+# uploads artifacts. It never comments on or modifies a pull request.
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark-gate:
+    name: Performance regression gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: >-
+      github.event_name != 'pull_request' ||
+      contains(github.event.pull_request.labels.*.name, 'performance')
+    services:
+      # A fresh Postgres for every run. The database is never reused between
+      # jobs, so migrations and benchmark fixtures start from an empty schema
+      # rather than inheriting rows or query-planner statistics.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: verixa
+          POSTGRES_PASSWORD: verixa
+          POSTGRES_DB: verixa_benchmark
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U verixa -d verixa_benchmark"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://verixa:verixa@localhost:5432/verixa_benchmark
+      # Kept explicit so a run is always comparable with the baseline artifact
+      # regardless of a contributor's local shell settings.
+      BENCH_ITERATIONS: "200"
+      BENCH_WARMUP: "20"
+      BENCH_OUTPUT_FILE: benchmark/current.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          node-version: 22
+
+      - name: Apply migrations to the fresh benchmark database
+        run: pnpm db:migrate:deploy
+
+      - name: Run repository benchmark
+        run: pnpm db:benchmark
+
+      # Blocking on purpose: this is the regression gate. The comparator prints
+      # a markdown diff table and fails with a per-operation explanation when
+      # p95 exceeds the baseline threshold.
+      - name: Compare benchmark against baseline
+        run: >-
+          pnpm perf:benchmark-gate check
+          --baseline infra/ci/benchmark-baseline.json
+          --current benchmark/current.json
+          --summary "$GITHUB_STEP_SUMMARY"
+          --report benchmark/report.json
+
+      # Uploaded even when the gate fails so the failing run's numbers and
+      # report can be inspected, and so the baseline can be refreshed from a
+      # known-good run without rerunning the job.
+      - name: Upload benchmark artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmark-results
+          path: |
+            benchmark/current.json
+            benchmark/report.json
+            infra/ci/benchmark-baseline.json
+          retention-days: 30
+          if-no-files-found: ignore

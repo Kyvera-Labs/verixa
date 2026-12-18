@@ -61,6 +61,8 @@ export {
   HealthCheckRegistry,
   createPostgresHealthCheck,
   createRedisHealthCheck,
+  poolUtilizationPercent,
+  type DatabasePoolStats,
   type DependencyCheckFn,
   type DependencyCheckRegistration,
   type DependencyCheckResult,

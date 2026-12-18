@@ -8,15 +8,21 @@ export const DEFAULT_SHUTDOWN_TIMEOUT_MS = 10_000;
 export interface ShutdownOptions {
   readonly timeoutMs?: number;
   readonly exitFn?: (code: number) => void;
+  /**
+   * Called before the HTTP server begins closing so readiness probes can start
+   * returning 503 while liveness stays 200 and in-flight requests finish.
+   */
+  readonly onShutdownStart?: () => void;
 }
 
 /**
  * Creates an idempotent graceful shutdown handler for SIGTERM and SIGINT:
  *
- * 1. Start a fallback timer that forces exit if draining hangs.
- * 2. `app.close()`: stop accepting connections and wait for in-flight requests.
- * 3. `container.dispose()`: flush batched audit writes and close database pools.
- * 4. Exit with code 0.
+ * 1. Mark readiness as draining so load balancers stop routing new traffic.
+ * 2. Start a fallback timer that forces exit if draining hangs.
+ * 3. `app.close()`: stop accepting connections and wait for in-flight requests.
+ * 4. `container.dispose()`: flush batched audit writes and close database pools.
+ * 5. Exit with code 0.
  */
 export function createShutdownHandler(
   app: {
@@ -44,6 +50,12 @@ export function createShutdownHandler(
     }
     isShuttingDown = true;
     app.log.info({ signal, timeoutMs }, "Received signal, initiating graceful shutdown");
+
+    try {
+      options.onShutdownStart?.();
+    } catch (error) {
+      app.log.error({ err: error, signal }, "Failed to mark readiness as draining");
+    }
 
     const forceTimer = setTimeout(() => {
       app.log.error(

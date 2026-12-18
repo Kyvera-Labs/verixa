@@ -79,6 +79,72 @@ export interface PgPoolConfig {
 }
 
 /**
+ * Snapshot of the underlying node-postgres pool for readiness checks.
+ *
+ * `activeCount` is derived as `totalCount - idleCount` because node-postgres
+ * reports every client it has opened, both busy and idle, in `totalCount`.
+ * Treating `totalCount` as utilization would mark a healthy pool as full as
+ * soon as it had ever opened its maximum number of connections.
+ */
+export interface PostgresPoolStats {
+  readonly totalCount: number;
+  readonly idleCount: number;
+  readonly activeCount: number;
+  readonly waitingCount: number;
+  readonly maxCount: number;
+}
+
+type PgPool = ReturnType<Awaited<ReturnType<PrismaPg["connect"]>>["underlyingDriver"]>;
+
+/**
+ * Captures the node-postgres pool the driver adapter creates on connect.
+ *
+ * Prisma 7 constructs the adapter lazily, so the pool does not exist until
+ * `connect()` runs. Wrapping that one call keeps pool introspection available
+ * without adding a direct `pg` dependency or opening a connection at startup.
+ */
+class PoolStatsTrackingAdapter extends PrismaPg {
+  private pool: PgPool | undefined;
+  private readonly configuredMax: number;
+
+  constructor(config: PgPoolConfig) {
+    super(config);
+    // node-postgres defaults to 10 connections when `max` is omitted.
+    this.configuredMax = config.max ?? 10;
+  }
+
+  override async connect(): ReturnType<PrismaPg["connect"]> {
+    const adapter = await super.connect();
+    this.pool = adapter.underlyingDriver();
+    return adapter;
+  }
+
+  getPoolStats(): PostgresPoolStats {
+    if (this.pool === undefined) {
+      return {
+        totalCount: 0,
+        idleCount: 0,
+        activeCount: 0,
+        waitingCount: 0,
+        maxCount: this.configuredMax,
+      };
+    }
+
+    const totalCount = this.pool.totalCount;
+    const idleCount = this.pool.idleCount;
+    return {
+      totalCount,
+      idleCount,
+      activeCount: Math.max(0, totalCount - idleCount),
+      waitingCount: this.pool.waitingCount,
+      maxCount: this.pool.options.max ?? this.configuredMax,
+    };
+  }
+}
+
+const poolStatsTrackers = new WeakMap<object, PoolStatsTrackingAdapter>();
+
+/**
  * Translates a connection string into node-postgres pool settings. The pg driver adapter ignores
  * Prisma's `connection_limit` and `pool_timeout` URL parameters, so they are removed from the URL
  * and mapped to `max` and `connectionTimeoutMillis`. Values in the URL win over `defaults`.
@@ -119,9 +185,19 @@ export function createPrismaClient(
   connectionString: string,
   pool: PoolDefaults = {},
 ): PrismaClient {
-  return new prismaRuntime.PrismaClient({
-    adapter: new PrismaPg(pgPoolConfig(connectionString, pool)),
-  });
+  const adapter = new PoolStatsTrackingAdapter(pgPoolConfig(connectionString, pool));
+  const client = new prismaRuntime.PrismaClient({ adapter });
+  poolStatsTrackers.set(client, adapter);
+  return client;
+}
+
+/**
+ * Returns the current Postgres pool snapshot for a client built by
+ * {@link createPrismaClient}, or `undefined` for an injected client the
+ * database package did not construct.
+ */
+export function getPostgresPoolStats(client: PrismaClient): PostgresPoolStats | undefined {
+  return poolStatsTrackers.get(client)?.getPoolStats();
 }
 
 // Row types for the models defined in prisma/schema.prisma. Repository

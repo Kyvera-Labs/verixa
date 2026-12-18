@@ -58,7 +58,11 @@ export {
   type ShutdownOptions,
 } from "./shutdown.js";
 
-const shutdown = createShutdownHandler(app, container);
+const shutdown = createShutdownHandler(app, container, {
+  onShutdownStart: () => {
+    container.observability?.healthCheckRegistry.beginDraining();
+  },
+});
 
 process.on("SIGTERM", () => {
   void shutdown("SIGTERM");
