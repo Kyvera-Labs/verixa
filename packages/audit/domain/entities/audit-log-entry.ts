@@ -44,6 +44,7 @@ export type AuditAction =
   | "audit.queried"
   | "audit.exported"
   | "audit.access_denied"
+  | "erasure.override"
   // API key lifecycle
   | "api_key.created";
 

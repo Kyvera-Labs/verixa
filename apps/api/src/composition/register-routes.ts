@@ -13,6 +13,7 @@ import type {
 import type { Container } from "../composition-root.js";
 import { registerAuditRoutes } from "../routes/audit.js";
 import { registerAuthRoutes } from "../routes/auth.js";
+import { registerErasureRoutes } from "../routes/compliance/erasure.js";
 import { registerPolicyRoutes } from "../routes/policy.js";
 import { registerVerificationRoutes } from "../routes/verification.js";
 
@@ -70,6 +71,16 @@ export function registerContextRoutes<TLogger extends FastifyBaseLogger>(
         registerAuditRoutes(scope, container);
       },
     },
+    ...(container.erasure === undefined
+      ? []
+      : [
+          {
+            prefix: "/compliance/erasure",
+            plugin: ((scope) => {
+              registerErasureRoutes(scope, container);
+            }) as FastifyPluginCallback,
+          },
+        ]),
   ];
 
   if (container.governancePolicies !== undefined) {

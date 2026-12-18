@@ -131,6 +131,9 @@ importers:
       '@verixa/authorization':
         specifier: workspace:*
         version: link:../../packages/authorization
+      '@verixa/compliance':
+        specifier: workspace:*
+        version: link:../../packages/compliance
       '@verixa/config':
         specifier: workspace:*
         version: link:../../packages/config
