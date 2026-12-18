@@ -1,3 +1,4 @@
+import type { AuthorizationDecisionCacheInvalidator } from "../../application/ports/authorization-decision-cache-invalidator.js";
 import type { PolicyRepository } from "../../application/ports/policy-repository.js";
 import type { Policy, PolicyId } from "../../domain/entities/policy.js";
 
@@ -13,7 +14,9 @@ import type { Policy, PolicyId } from "../../domain/entities/policy.js";
 export class InMemoryPolicyRepository implements PolicyRepository {
   private readonly versionsById = new Map<PolicyId, Policy[]>();
 
-  save(policy: Policy): Promise<void> {
+  constructor(private readonly cacheInvalidator?: AuthorizationDecisionCacheInvalidator) {}
+
+  async save(policy: Policy): Promise<void> {
     const versions = this.versionsById.get(policy.id) ?? [];
     const alreadySaved = versions.some((existing) => existing.version === policy.version);
     if (!alreadySaved) {
@@ -21,7 +24,7 @@ export class InMemoryPolicyRepository implements PolicyRepository {
       versions.sort((a, b) => a.version - b.version);
       this.versionsById.set(policy.id, versions);
     }
-    return Promise.resolve();
+    await this.cacheInvalidator?.invalidatePermissionDecisions();
   }
 
   findById(id: PolicyId): Promise<Policy | undefined> {

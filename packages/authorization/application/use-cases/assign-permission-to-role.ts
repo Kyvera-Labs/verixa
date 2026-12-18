@@ -3,6 +3,7 @@ import { NotFoundError, Result, ValidationError } from "@verixa/shared-kernel";
 import type { Role, RoleId } from "../../domain/entities/role.js";
 import { PermissionMatcher } from "../../domain/services/permission-matcher.js";
 import { Permission } from "../../domain/value-objects/permission.js";
+import type { AuthorizationDecisionCacheInvalidator } from "../ports/authorization-decision-cache-invalidator.js";
 import type { PermissionRepository } from "../ports/permission-repository.js";
 import type { RoleRepository } from "../ports/role-repository.js";
 
@@ -23,6 +24,7 @@ export class AssignPermissionToRole {
   constructor(
     private readonly roleRepository: RoleRepository,
     private readonly permissionRepository: PermissionRepository,
+    private readonly cacheInvalidator?: AuthorizationDecisionCacheInvalidator,
   ) {}
 
   async execute(
@@ -60,6 +62,7 @@ export class AssignPermissionToRole {
 
     role.grant(permission);
     await this.roleRepository.save(role);
+    await this.cacheInvalidator?.invalidatePermissionDecisions();
 
     return Result.ok(role);
   }

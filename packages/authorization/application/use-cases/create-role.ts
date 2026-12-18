@@ -3,6 +3,7 @@ import { ConflictError, Result, ValidationError } from "@verixa/shared-kernel";
 import { Role } from "../../domain/entities/role.js";
 import { PermissionMatcher } from "../../domain/services/permission-matcher.js";
 import type { Permission } from "../../domain/value-objects/permission.js";
+import type { AuthorizationDecisionCacheInvalidator } from "../ports/authorization-decision-cache-invalidator.js";
 import type { RoleRepository } from "../ports/role-repository.js";
 
 export interface CreateRoleCommand {
@@ -19,7 +20,10 @@ export type CreateRoleError = ValidationError | ConflictError;
  * Roles are global; per-organization access is expressed by `UserRoleAssignment`.
  */
 export class CreateRole {
-  constructor(private readonly roleRepository: RoleRepository) {}
+  constructor(
+    private readonly roleRepository: RoleRepository,
+    private readonly cacheInvalidator?: AuthorizationDecisionCacheInvalidator,
+  ) {}
 
   async execute(command: CreateRoleCommand): Promise<Result<Role, CreateRoleError>> {
     const roleResult = Role.create({
@@ -53,6 +57,7 @@ export class CreateRole {
     }
 
     await this.roleRepository.save(role);
+    await this.cacheInvalidator?.invalidatePermissionDecisions();
 
     return Result.ok(role);
   }

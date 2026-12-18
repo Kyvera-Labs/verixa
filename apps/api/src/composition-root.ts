@@ -13,7 +13,11 @@ import {
   type AuditEventReader,
   type AuditTransaction,
 } from "@verixa/audit";
-import { PrismaAuthorizationRepository, type AuthorizationRepository } from "@verixa/authorization";
+import {
+  CachedAuthorizationRepository,
+  PrismaAuthorizationRepository,
+  type AuthorizationRepository,
+} from "@verixa/authorization";
 import { loadConfig } from "@verixa/config";
 import {
   Argon2PasswordHasher,
@@ -81,9 +85,11 @@ import {
 } from "@verixa/sessions";
 import {
   BruteForcePolicy,
+  InMemoryCachePort,
   InMemoryBruteForceAttemptStore,
   InMemoryEventPublisher,
   NoopRateLimiter,
+  type CachePort,
   type DomainEventPublisher,
   type RateLimiter,
 } from "@verixa/shared-kernel";
@@ -312,6 +318,8 @@ export interface ContainerOverrides {
   readonly queryAuditEvents?: QueryAuditEvents | undefined;
   readonly exportAuditEvents?: ExportAuditEvents | undefined;
   readonly rateLimiter?: RateLimiter | undefined;
+  /** Shared cache backing permission-check and reference-data caching. */
+  readonly cache?: CachePort | undefined;
   /** Notification subscribers and worker supplied by the notification phase. */
   readonly notificationComposition?: NotificationComposition | undefined;
 }
@@ -359,7 +367,11 @@ export function buildContainer(
   const users = new PrismaUserRepository(prisma);
   const organizations = new PrismaOrganizationRepository(prisma);
   const memberships = new PrismaOrganizationMembershipRepository(prisma);
-  const authorization = new PrismaAuthorizationRepository(prisma);
+  const cache = overrides.cache ?? new InMemoryCachePort();
+  const authorization = new CachedAuthorizationRepository(
+    new PrismaAuthorizationRepository(prisma),
+    cache,
+  );
   const invitations = new PrismaInvitationRepository(prisma);
   const unitOfWork = new PrismaUnitOfWork(prisma);
 

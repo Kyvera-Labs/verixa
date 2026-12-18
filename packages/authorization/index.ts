@@ -36,6 +36,8 @@ export type {
   PolicyDecisionPoint,
   PolicyEvaluation,
 } from "./application/ports/policy-decision-point.js";
+export type { AuthorizationEvaluator } from "./application/ports/authorization-evaluator.js";
+export type { AuthorizationDecisionCacheInvalidator } from "./application/ports/authorization-decision-cache-invalidator.js";
 export type { OrganizationPolicy, OrgPolicySource } from "./application/ports/org-policy-source.js";
 export type { PolicyEvaluationPort } from "./application/ports/policy-evaluation-port.js";
 export { PolicyEvaluationBridge } from "./application/services/policy-evaluation-bridge.js";
@@ -199,6 +201,17 @@ export { AuthorizationError } from "./domain/authorization.js";
 export type { PermissionKey, RoleAssignment, RoleRecord } from "./domain/authorization.js";
 export type { AuthorizationRepository } from "./application/authorization-repository.js";
 export { PrismaAuthorizationRepository } from "./infrastructure/prisma-authorization-repository.js";
+export { CachedAuthorizationRepository } from "./infrastructure/cached-authorization-repository.js";
+export type { CachedAuthorizationRepositoryOptions } from "./infrastructure/cached-authorization-repository.js";
+export { CachedPolicyEvaluator } from "./infrastructure/cached-policy-evaluator.js";
+export type {
+  CachedPolicyEvaluatorOperation,
+  CachedPolicyEvaluatorOptions,
+} from "./infrastructure/cached-policy-evaluator.js";
+export { CachedRoleRepository } from "./infrastructure/cached-role-repository.js";
+export type { CachedRoleRepositoryOptions } from "./infrastructure/cached-role-repository.js";
+export { CachedPermissionRepository } from "./infrastructure/cached-permission-repository.js";
+export type { CachedPermissionRepositoryOptions } from "./infrastructure/cached-permission-repository.js";
 export {
   DEFAULT_PERMISSIONS,
   DEFAULT_ROLES,

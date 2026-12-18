@@ -5,7 +5,7 @@ import {
   type AttributeBag,
 } from "../../domain/value-objects/attribute-context.js";
 import type { AuthorizationDecision } from "../dto/authorization-decision.js";
-import type { AuthorizationService } from "../services/authorization-service.js";
+import type { AuthorizationEvaluator } from "../ports/authorization-evaluator.js";
 import type { ResourceAttributeResolverRegistry } from "../services/resource-attribute-resolver-registry.js";
 
 export interface AuthorizeActionCommand {
@@ -37,7 +37,7 @@ export interface AuthorizeActionCommand {
  */
 export class AuthorizeAction {
   constructor(
-    private readonly authorizationService: AuthorizationService,
+    private readonly authorizationService: AuthorizationEvaluator,
     private readonly resourceAttributeResolvers?: ResourceAttributeResolverRegistry,
   ) {}
 

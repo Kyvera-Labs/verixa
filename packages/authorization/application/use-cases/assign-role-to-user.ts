@@ -6,6 +6,7 @@ import {
   type UserId,
   UserRoleAssignment,
 } from "../../domain/entities/user-role-assignment.js";
+import type { AuthorizationDecisionCacheInvalidator } from "../ports/authorization-decision-cache-invalidator.js";
 import type { RoleRepository } from "../ports/role-repository.js";
 import type { UserRoleAssignmentRepository } from "../ports/user-role-assignment-repository.js";
 
@@ -32,6 +33,7 @@ export class AssignRoleToUser {
   constructor(
     private readonly userRoleAssignmentRepository: UserRoleAssignmentRepository,
     private readonly roleRepository: RoleRepository,
+    private readonly cacheInvalidator?: AuthorizationDecisionCacheInvalidator,
   ) {}
 
   async execute(
@@ -79,6 +81,7 @@ export class AssignRoleToUser {
 
     // 5. Persist via repository
     await this.userRoleAssignmentRepository.save(assignment);
+    await this.cacheInvalidator?.invalidatePermissionDecisions();
 
     return Result.ok(assignment);
   }

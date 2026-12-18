@@ -3,6 +3,7 @@ import { NotFoundError, Result, ValidationError } from "@verixa/shared-kernel";
 import type { Role, RoleId } from "../../domain/entities/role.js";
 import type { SystemRoleImmutableError } from "../../domain/errors/system-role-immutable-error.js";
 import { Permission } from "../../domain/value-objects/permission.js";
+import type { AuthorizationDecisionCacheInvalidator } from "../ports/authorization-decision-cache-invalidator.js";
 import type { RoleRepository } from "../ports/role-repository.js";
 
 export interface RevokePermissionFromRoleCommand {
@@ -21,7 +22,10 @@ export type RevokePermissionFromRoleError =
  * - Persists updated role state via the `RoleRepository` port.
  */
 export class RevokePermissionFromRole {
-  constructor(private readonly roleRepository: RoleRepository) {}
+  constructor(
+    private readonly roleRepository: RoleRepository,
+    private readonly cacheInvalidator?: AuthorizationDecisionCacheInvalidator,
+  ) {}
 
   async execute(
     command: RevokePermissionFromRoleCommand,
@@ -45,6 +49,7 @@ export class RevokePermissionFromRole {
     }
 
     await this.roleRepository.save(role);
+    await this.cacheInvalidator?.invalidatePermissionDecisions();
 
     return Result.ok(role);
   }
