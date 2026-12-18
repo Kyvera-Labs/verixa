@@ -215,3 +215,20 @@ prove the runner and config work, to be replaced by real tests as soon as
 real code lands. Don't leave a placeholder test behind once a package has
 actual coverage — a `expect(true).toBe(true)` test sitting next to real
 tests adds noise, not signal.
+
+## Fixture builders
+
+Shared entity builders live in `packages/dev-tooling/fixtures/` (`buildUser`,
+`buildOrganization`, `buildRole`, `buildVerificationRequest`). Each builder
+constructs its entity through the bounded context's own public value-object
+and aggregate factories (`Email.create`, `User.register`, `Organization.create`,
+`Role.create`, `VerificationRequest.request`) rather than calling `reconstitute`
+or constructing raw object literals.
+
+**Alternative rejected:** Hand-written object literals or `reconstitute(...)`
+helpers in individual test files.
+
+**Reason rejected:** Raw literals silently drift out of sync with domain
+invariants when a required field or validation rule changes, whereas routing
+through the domain factories guarantees every default fixture is valid and
+fails fast if an override violates an invariant.

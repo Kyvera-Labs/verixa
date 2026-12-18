@@ -8,11 +8,11 @@
 # because pnpm workspaces need the whole workspace — apps/api can't be built
 # in isolation from the packages it depends on.
 #
-# Base image: node:22-alpine
+# Base image: node:24-alpine
 # Pinned image digest: sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
 # Base digest pin documented to guarantee build reproducibility and prevent base image drift.
 
-ARG NODE_IMAGE=node:22-alpine
+ARG NODE_IMAGE=node:24-alpine
 
 FROM ${NODE_IMAGE} AS base
 RUN corepack enable

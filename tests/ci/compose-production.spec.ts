@@ -85,9 +85,9 @@ describe("Production compose overlay (Issue 385 / #497)", () => {
 
   it("catches a dev image sneaking back into the api service", () => {
     const config = resolved();
-    apiService(config).image = "node:22-alpine";
+    apiService(config).image = "node:24-alpine";
     expect(productionTopologyErrors(config)).toContain(
-      "api still uses the development node:22-alpine image",
+      "api still uses the development node:24-alpine image",
     );
   });
 

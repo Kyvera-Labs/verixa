@@ -49,7 +49,7 @@ updates:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
       # semantic-release 26 requires Node >=26.13, but the release workflow
-      # runs on Node 22. Versions up to 25.x support Node 22.14+, so only
+      # runs on Node 24. Versions up to 25.x support Node 24.14+, so only
       # 26 and later are ignored; lift this when the runtime moves.
       - dependency-name: "semantic-release"
         versions: [">=26.0.0"]
@@ -87,7 +87,7 @@ updates:
     cooldown:
       default-days: 7
     ignore:
-      # The runtime is Node 22 (package.json engines). Moving to a new major
+      # The runtime is Node 24 (package.json engines). Moving to a new major
       # is a decision, not a routine upgrade.
       - dependency-name: node
         update-types: ["version-update:semver-major"]

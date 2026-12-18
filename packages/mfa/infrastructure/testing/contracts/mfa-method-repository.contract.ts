@@ -108,5 +108,39 @@ export function mfaMethodRepositoryContract(
 
       await expect(repository.findById(method.id)).resolves.toBeUndefined();
     });
+
+    it("persists failedAttempts and lockedUntil across save and reload", async () => {
+      const repository = createRepository();
+      const userId = await setupUser();
+      const now = new Date("2026-01-01T00:00:00.000Z");
+      const method = MfaMethod.create(userId, "totp", "secret", now).activate(now);
+
+      for (let i = 0; i < 5; i += 1) {
+        method.recordFailedAttempt(now);
+      }
+      await repository.save(method);
+
+      const reloaded = await repository.findById(method.id);
+      expect(reloaded?.failedAttempts).toBe(5);
+      expect(reloaded?.lockedUntil).toEqual(method.lockedUntil);
+      expect(reloaded?.isLockedAt(now)).toBe(true);
+    });
+
+    it("persists lastUsedStep across save and reload and rejects TOTP replay", async () => {
+      const repository = createRepository();
+      const userId = await setupUser();
+      const now = new Date("2026-01-01T00:00:00.000Z");
+      const method = MfaMethod.create(userId, "totp", "secret", now).activate(now);
+      const step = 58_850_000;
+
+      method.recordTotpUse(step, now);
+      await repository.save(method);
+
+      const reloaded = await repository.findById(method.id);
+      expect(reloaded?.lastUsedStep).toBe(step);
+      expect(() => reloaded?.recordTotpUse(step, now)).toThrow(
+        "Replay detected: step has already been consumed.",
+      );
+    });
   });
 }
