@@ -847,3 +847,18 @@ model VerificationRequest {
   @@index([assignedReviewerId, claimExpiresAt])
   @@map("verification_requests")
 }
+
+/// User-level notification channel preferences (#214).
+/// Absent rows resolve to per-category defaults in the notifications domain.
+model NotificationPreference {
+  id        String   @id @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  category  String
+  channel   String
+  enabled   Boolean
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([userId, category, channel])
+  @@index([userId])
+  @@map("notification_preferences")
+}

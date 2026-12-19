@@ -648,3 +648,11 @@ When a client exceeds the allocated attempt quota:
    - `X-RateLimit-Remaining: 0`: Indicating exhaustion.
    - `X-RateLimit-Reset`: Wall-clock Unix timestamp in seconds when the quota resets.
    - `Retry-After`: Non-negative decimal integer representing seconds until back-off expires.
+
+## Credential Email Delivery Wiring (Issue 217)
+
+Credential verification and password reset flows deliver emails through `NotificationCredentialNotifier` (`@verixa/notifications`), wired in `apps/api/src/composition-root.ts` in place of `NullCredentialNotifier`.
+
+- Uses `EMAIL_VERIFICATION_TEMPLATE` and `PASSWORD_RESET_TEMPLATE` (`packages/notifications/domain/templates/credential-templates.ts`) to render links against `APP_BASE_URL` (defaulting to `http://localhost:3000`).
+- Sends rendered messages through the configured `NotificationSender` (`overrides.notificationSender` or `NoopNotificationSender` when no transport is supplied).
+- Delivery errors are treated as retryable and reported via `onDeliveryError` without logging raw verification/reset tokens or failing the calling credential use case.

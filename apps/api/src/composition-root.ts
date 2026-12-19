@@ -22,11 +22,11 @@ import {
   ConfirmEmailVerification,
   ConfirmPasswordReset,
   NoSessionsRevoker,
-  NullCredentialNotifier,
   PrismaCredentialsUnitOfWork,
   RegisterUserWithPassword,
   RequestEmailVerification,
   RequestPasswordReset,
+  type CredentialNotifier,
 } from "@verixa/credentials";
 import { createPrismaClient, type PrismaClient } from "@verixa/database";
 import {
@@ -67,7 +67,16 @@ import {
   WebAuthnAssertionVerifier,
   WebAuthnAttestationVerifier,
 } from "@verixa/mfa";
-import type { NotificationComposition, NotificationWorker } from "@verixa/notifications";
+import {
+  GetNotificationPreferences,
+  NoopNotificationSender,
+  NotificationCredentialNotifier,
+  PrismaNotificationPreferenceRepository,
+  UpdateNotificationPreferences,
+  type NotificationComposition,
+  type NotificationSender,
+  type NotificationWorker,
+} from "@verixa/notifications";
 import {
   InMemoryRevocationList,
   InMemorySessionAuditLogger,
@@ -278,6 +287,8 @@ export interface Container {
   readonly governancePolicies?: PolicyRouteDependencies;
   readonly notifications: {
     readonly worker: NotificationWorker | undefined;
+    readonly getPreferences: GetNotificationPreferences;
+    readonly updatePreferences: UpdateNotificationPreferences;
   };
   readonly sessions?: SessionUseCases;
   readonly rateLimiter?: RateLimiter;
@@ -314,6 +325,8 @@ export interface ContainerOverrides {
   readonly rateLimiter?: RateLimiter | undefined;
   /** Notification subscribers and worker supplied by the notification phase. */
   readonly notificationComposition?: NotificationComposition | undefined;
+  readonly notificationSender?: NotificationSender | undefined;
+  readonly credentialNotifier?: CredentialNotifier | undefined;
 }
 
 /**
@@ -368,10 +381,18 @@ export function buildContainer(
   const passwordHasher = new Argon2PasswordHasher();
   const credentialsUnitOfWork = new PrismaCredentialsUnitOfWork(prisma);
 
-  // Default adapters until the real ones are wired: `NullCredentialNotifier` delivers nothing and
-  // never logs tokens, `NoSessionsRevoker` revokes nothing, and `NoopRateLimiter` allows every
-  // request. The call sites already exist, so wiring the real adapters needs no use-case changes.
-  const credentialNotifier = new NullCredentialNotifier();
+  // Real credential email delivery via `@verixa/notifications` templates and the configured
+  // `NotificationSender` (defaults to `NoopNotificationSender` when no transport is wired).
+  const notificationSender: NotificationSender =
+    overrides.notificationSender ?? new NoopNotificationSender();
+  const credentialNotifier: CredentialNotifier =
+    overrides.credentialNotifier ??
+    new NotificationCredentialNotifier(notificationSender, {
+      baseUrl: process.env["APP_BASE_URL"],
+    });
+  const notificationPreferences = new PrismaNotificationPreferenceRepository(
+    prisma.notificationPreference,
+  );
   const sessionRevoker = new NoSessionsRevoker();
   const rateLimiter: RateLimiter =
     overrides.rateLimiter ??
@@ -565,6 +586,8 @@ export function buildContainer(
     governance: buildGovernance(authorization),
     notifications: {
       worker: notificationComposition?.worker,
+      getPreferences: new GetNotificationPreferences(notificationPreferences),
+      updatePreferences: new UpdateNotificationPreferences(notificationPreferences),
     },
     sessions: {
       issueSession: new IssueSession(
