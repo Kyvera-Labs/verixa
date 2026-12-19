@@ -13,6 +13,7 @@ import type {
 import type { Container } from "../composition-root.js";
 import { registerAuditRoutes } from "../routes/audit.js";
 import { registerAuthRoutes } from "../routes/auth.js";
+import { registerNotificationPreferenceRoutes } from "../routes/notification-preferences.js";
 import { registerPolicyRoutes } from "../routes/policy.js";
 import { registerVerificationRoutes } from "../routes/verification.js";
 
@@ -77,6 +78,15 @@ export function registerContextRoutes<TLogger extends FastifyBaseLogger>(
       prefix: "/admin",
       plugin: (scope) => {
         registerPolicyRoutes(scope, container.governancePolicies!);
+      },
+    });
+  }
+
+  if (container.notifications?.getPreferences !== undefined) {
+    registrations.push({
+      prefix: "/me",
+      plugin: (scope) => {
+        registerNotificationPreferenceRoutes(scope, container);
       },
     });
   }

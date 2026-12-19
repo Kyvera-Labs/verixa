@@ -54,6 +54,13 @@ export {
   CONSUME_BUCKET_LUA,
 } from "./infrastructure/redis-bucket-store.js";
 
+export {
+  RedisRateLimiter,
+  DEFAULT_REDIS_RATE_LIMIT_POLICIES,
+  type RateLimitActionPolicy,
+  type RedisRateLimiterOptions,
+} from "./infrastructure/redis-rate-limiter.js";
+
 // Application Policy
 export {
   routePolicyConfigSchema,
