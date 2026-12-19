@@ -206,6 +206,37 @@ describe("Graceful Shutdown & Signal Handling (Issues 388, 410)", () => {
       expect(exitFn).toHaveBeenCalledWith(1);
       expect(mockLog.error).toHaveBeenCalled();
     });
+
+    it("marks readiness as draining before closing the app so traffic stops before the socket closes", async () => {
+      const mockLog = {
+        info: vi.fn(),
+        error: vi.fn(),
+      };
+      const events: string[] = [];
+      const mockApp = {
+        log: mockLog,
+        close: vi.fn().mockImplementation(() => {
+          events.push("app.close");
+          return Promise.resolve();
+        }),
+      };
+      const mockContainer = {
+        dispose: vi.fn().mockImplementation(() => {
+          events.push("container.dispose");
+          return Promise.resolve();
+        }),
+      };
+
+      const shutdown = createShutdownHandler(mockApp, mockContainer, {
+        timeoutMs: 5000,
+        exitFn: vi.fn(),
+        onDrainStart: () => events.push("readiness.draining"),
+      });
+
+      await shutdown("SIGTERM");
+
+      expect(events).toEqual(["readiness.draining", "app.close", "container.dispose"]);
+    });
   });
 
   describe("In-flight request draining over real HTTP", () => {

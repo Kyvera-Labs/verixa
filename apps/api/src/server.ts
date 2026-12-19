@@ -67,6 +67,7 @@ const shutdown = createShutdownHandler(app, container, {
   drainDelayMs: config.SHUTDOWN_DRAIN_DELAY_MS,
   onDrainStart: () => {
     isDraining = true;
+    container.observability?.healthCheckRegistry.beginDraining();
   },
 });
 

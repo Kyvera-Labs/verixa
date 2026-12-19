@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "description": "p95 latency baseline for `pnpm db:benchmark`, enforced by `pnpm perf:benchmark-gate check` in .github/workflows/performance-gate.yml. Update process: docs/performance/performance-gate.md.",
+  "source": "Initial baseline measured locally on 2026-12-18 (Linux x64, Node 22.24.0, 200 iterations, 20 warm-up) against a fresh PostgreSQL 16.16 database. Refresh from a known-good main run artifact when available; the 100% tolerance and 5 ms floor are deliberately broad because sub-5 ms measurements on shared runners vary by several milliseconds.",
+  "tolerancePercent": 100,
+  "minDeltaMs": 5,
+  "operations": {
+    "UserRepository.save (insert)": {
+      "p50": 1.414,
+      "p95": 2.305,
+      "p99": 2.831,
+      "min": 0.909,
+      "max": 2.91
+    },
+    "UserRepository.findById": {
+      "p50": 0.814,
+      "p95": 1.367,
+      "p99": 1.803,
+      "min": 0.583,
+      "max": 2.731
+    },
+    "UserRepository.findByEmail": {
+      "p50": 0.724,
+      "p95": 1.296,
+      "p99": 1.63,
+      "min": 0.544,
+      "max": 1.886
+    },
+    "UserRepository.existsByEmail": {
+      "p50": 0.667,
+      "p95": 1.937,
+      "p99": 2.817,
+      "min": 0.496,
+      "max": 3.516
+    },
+    "UserRepository.save (update)": {
+      "p50": 0.799,
+      "p95": 1.573,
+      "p99": 2.583,
+      "min": 0.671,
+      "max": 4.112
+    }
+  }
+}

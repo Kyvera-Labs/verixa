@@ -42,7 +42,8 @@
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
     "release:dry-run": "semantic-release --dry-run --no-ci",
-    "perf:budget": "tsx infra/ci/perf-budget.ts"
+    "perf:budget": "tsx infra/ci/perf-budget.ts",
+    "perf:benchmark-gate": "tsx infra/ci/compare-benchmark-baseline.ts"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
