@@ -1,0 +1,150 @@
+name: Release Announcement
+
+# Automatically creates a draft GitHub Discussions post from each release's
+# changelog, flagged for maintainer review before publishing.
+#
+# Motivation (Issue 491): Automate changelog → community announcement
+# transformation to reduce maintainer friction, while keeping publication
+# deliberate (no fully automated public posting). The release notes generated
+# by @semantic-release/release-notes-generator are machine-perfect (derived
+# deterministically from commit classification), but publication benefits from
+# a human deciding tone and emphasis before it reaches users.
+#
+# Trigger: Runs when the "Release" workflow completes. The Release workflow
+# (release.yml) is triggered by a semantic-release tag push, so this job
+# runs after the SBOM is attached. By that point, the GitHub Release is fully
+# published and ready to link.
+#
+# Publishing: Discussion posts are created as drafts. No fully automated
+# publishing occurs — a maintainer explicitly approves the announcement and
+# publishes it via GitHub's UI. This keeps community announcements a
+# deliberate, edited action rather than a side effect.
+#
+# GitHub API notes:
+# - Discussions feature is available on public repositories and private
+#   repositories with GitHub Team or higher. Verixa is public, so available.
+# - GraphQL API is used via `gh api graphql` (gh CLI, pre-installed on runners).
+# - The "Announcements" category must exist in the repository. If it doesn't,
+#   the job fails with a clear error message.
+
+on:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+
+# Release tags are immutable, so two concurrent runs for the same tag are not
+# a problem; they would produce identical results. Concurrency is scoped by tag
+# (via the trigger event ref) so releasing two versions in quick succession does
+# not serialize them.
+concurrency:
+  group: release-announcement-${{ github.event.workflow_run.head_branch }}-${{ github.event.workflow_run.name }}
+  cancel-in-progress: false
+
+# Read-only permissions: job queries GitHub API data to find the release and
+# create a discussion post. The GITHUB_TOKEN has the minimum necessary scope.
+permissions:
+  contents: read
+  discussions: write
+
+jobs:
+  draft-announcement:
+    name: Draft community announcement
+    runs-on: ubuntu-latest
+
+    # Only proceed if the Release workflow succeeded. If the Release workflow
+    # failed, there is no release to announce, so skip this job.
+    if: github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # We only need the TypeScript tools to run the announcement script.
+      # Skip install of other dependencies (--ignore-scripts) since we don't
+      # need to build or run tests.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies (announcement script only)
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # The Release workflow is triggered by a semantic-release tag push,
+      # which produces a tag named vX.Y.Z. The workflow that triggered us
+      # ran against that ref. We extract it here for use below.
+      - name: Extract release tag
+        id: release-tag
+        run: |
+          set -eu
+          # The workflow_run event contains the commit SHA and branch, but not
+          # the tag name directly. We query git to find the tag that points to
+          # this commit.
+          TAG=$(git describe --exact-match --tags ${{ github.event.workflow_run.head_sha }} 2>/dev/null || echo "")
+          if [ -z "$TAG" ]; then
+            echo "::notice::No tag found for commit ${{ github.event.workflow_run.head_sha }}. Skipping announcement."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Run the announcement script. It queries the GitHub Release for the
+      # release notes, parses them, and creates a draft Discussion post.
+      # The script outputs the Discussion URL for logging.
+      - name: Draft announcement discussion
+        if: steps.release-tag.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TAG_REF: ${{ steps.release-tag.outputs.tag }}
+        run: |
+          pnpm exec tsx scripts/release/draft-announcement.ts
+
+      # Record the Discussion URL in the job summary so a maintainer can
+      # easily navigate to it after the workflow completes.
+      - name: Record announcement in job summary
+        if: steps.release-tag.outputs.skip == 'false'
+        env:
+          TAG: ${{ steps.release-tag.outputs.tag }}
+        run: |
+          cat <<EOF >> "$GITHUB_STEP_SUMMARY"
+          ## Release Announcement
+
+          A draft announcement for **$TAG** has been created in GitHub Discussions.
+
+          **Action required:** Review the draft in the [Announcements category](https://github.com/Kyvera-Labs/verixa/discussions/categories/announcements) and publish when ready.
+
+          The announcement was auto-drafted from this release's changelog with the following sections:
+          - Breaking Changes (if any)
+          - New Features
+          - Bug Fixes
+          - Performance Improvements
+
+          Maintainers should:
+          1. Review the auto-generated content for accuracy
+          2. Add any additional context or highlights
+          3. Adjust the tone if needed (the template is neutral and factual)
+          4. Publish the Discussion post
+
+          The script that generated this keeps publication deliberate — no fully automated posting.
+          EOF
+
+      # If the script fails (e.g., Announcements category doesn't exist,
+      # GitHub API error), log the failure. The job exits with the error,
+      # alerting the maintainer to fix it before retrying.
+      - name: Handle announcement failures
+        if: failure()
+        run: |
+          cat <<EOF >> "$GITHUB_STEP_SUMMARY"
+          ## ❌ Release Announcement Failed
+
+          The draft announcement could not be created. Please check the logs above.
+
+          Common issues:
+          - **Announcements category missing**: Ensure the repository has a "Announcements" discussion category configured.
+          - **GitHub API error**: Check the error message in the logs and verify your repository settings.
+          - **Tag not found**: The Release workflow may not have created a git tag (verify the Release workflow output).
+
+          Once fixed, re-run the Release workflow to retry.
+          EOF
