@@ -190,6 +190,12 @@ export const rawEnvSchema = z.object({
   DATABASE_POOL_TIMEOUT_SECONDS: z.coerce.number().int().positive().max(300).default(10),
 
   /**
+   * Duration threshold in milliseconds above which Prisma query events are logged as slow
+   * queries in non-production environments. `0` logs every query for targeted debugging.
+   */
+  SLOW_QUERY_THRESHOLD_MS: z.coerce.number().int().min(0).default(100),
+
+  /**
    * Connection string for the revocation-list store used by
    * `@verixa/sessions`'s `RedisRevocationList`.
    *

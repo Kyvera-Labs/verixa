@@ -116,6 +116,103 @@ function takeIntegerParam(url: URL, name: string, min: number): number | undefin
   return value;
 }
 
+/** Structured payload emitted when a Prisma query exceeds `thresholdMs`. */
+export interface SlowQueryEntry {
+  readonly sql: string;
+  readonly params: string;
+  readonly durationMs: number;
+  readonly target: string;
+}
+
+/** Options for Prisma query-event slow-query capture (Issue #396 / roadmap 442). */
+export interface SlowQueryOptions {
+  /** Enables Prisma `query` event emission. Should be `false` in production. */
+  readonly enabled: boolean;
+  /** Minimum query duration in milliseconds before `onSlowQuery` is invoked. Defaults to `100`. */
+  readonly thresholdMs?: number;
+  /** Sink receiving slow-query entries with redacted parameters. */
+  readonly onSlowQuery: (entry: SlowQueryEntry) => void;
+}
+
+const DEFAULT_SLOW_QUERY_THRESHOLD_MS = 100;
+const REDACTED_PLACEHOLDER = "[REDACTED]";
+const SENSITIVE_SQL_PATTERN =
+  /\b(password_hash|password_history|token_hash|secret|refresh_token|access_token|mfa_secret|totp_secret|backup_codes)\b/i;
+const SENSITIVE_VALUE_PATTERNS: readonly RegExp[] = [
+  /^\$(?:argon2(?:id|i|d)?|2[aby]?|scrypt)\$/,
+  /^[a-f0-9]{64,}$/i,
+  /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/,
+];
+
+function isSensitiveParamValue(value: string): boolean {
+  return SENSITIVE_VALUE_PATTERNS.some((pattern) => pattern.test(value));
+}
+
+function redactParamValue(value: unknown, sqlContainsSensitiveColumn: boolean): unknown {
+  if (typeof value === "string") {
+    if (sqlContainsSensitiveColumn || isSensitiveParamValue(value)) {
+      return REDACTED_PLACEHOLDER;
+    }
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => redactParamValue(item, sqlContainsSensitiveColumn));
+  }
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [
+        k,
+        redactParamValue(v, sqlContainsSensitiveColumn || SENSITIVE_SQL_PATTERN.test(k)),
+      ]),
+    );
+  }
+  return value;
+}
+
+/**
+ * Redacts secret-bearing query parameters before slow-query log emission.
+ *
+ * Replaces PHC password hashes, JWTs, 64+ hex digests (such as SHA-256 token
+ * hashes), and string parameters bound to queries referencing sensitive columns.
+ */
+export function redactQueryParams(rawParams: string, sql = ""): string {
+  const sqlSensitive = SENSITIVE_SQL_PATTERN.test(sql);
+  try {
+    const parsed: unknown = JSON.parse(rawParams);
+    if (Array.isArray(parsed)) {
+      return JSON.stringify(parsed.map((item) => redactParamValue(item, sqlSensitive)));
+    }
+  } catch {
+    // Non-JSON parameter payload: fall back to conservative full redaction when sensitive.
+  }
+
+  if (sqlSensitive || isSensitiveParamValue(rawParams.trim())) {
+    return REDACTED_PLACEHOLDER;
+  }
+  return rawParams;
+}
+
+/**
+ * Builds a Prisma `query` event listener that forwards queries at or above
+ * `thresholdMs` to `onSlowQuery` with secret parameters redacted.
+ */
+export function createSlowQueryHandler(
+  options: Omit<SlowQueryOptions, "enabled">,
+): (event: { query: string; params: string; duration: number; target: string }) => void {
+  const thresholdMs = options.thresholdMs ?? DEFAULT_SLOW_QUERY_THRESHOLD_MS;
+  return (event) => {
+    if (event.duration < thresholdMs) {
+      return;
+    }
+    options.onSlowQuery({
+      sql: event.query,
+      params: redactQueryParams(event.params, event.query),
+      durationMs: event.duration,
+      target: event.target,
+    });
+  };
+}
+
 /**
  * Builds a PrismaClient connected to `connectionString`.
  *
@@ -126,10 +223,21 @@ function takeIntegerParam(url: URL, name: string, min: number): number | undefin
 export function createPrismaClient(
   connectionString: string,
   pool: PoolDefaults = {},
+  slowQuery?: SlowQueryOptions,
 ): PrismaClient {
-  return new prismaRuntime.PrismaClient({
-    adapter: new PrismaPg(pgPoolConfig(connectionString, pool)),
-  });
+  const adapter = new PrismaPg(pgPoolConfig(connectionString, pool));
+  if (slowQuery?.enabled) {
+    const client = new prismaRuntime.PrismaClient({
+      adapter,
+      log: [{ emit: "event", level: "query" }],
+    });
+    const handleQuery = createSlowQueryHandler(slowQuery);
+    client.$on("query", (event) => {
+      handleQuery(event);
+    });
+    return client;
+  }
+  return new prismaRuntime.PrismaClient({ adapter });
 }
 
 // Row types for the models defined in prisma/schema.prisma. Repository

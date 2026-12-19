@@ -201,6 +201,7 @@ model Organization {
   invitations          Invitation[]
   verificationRequests VerificationRequest[]    @relation("VerificationRequestOrganization")
 
+  @@index([status, createdAt(sort: Desc)])
   @@map("organizations")
 }
 
@@ -286,9 +287,9 @@ model Invitation {
   invitedByUser User         @relation("InvitationInviter", fields: [invitedByUserId], references: [id], onDelete: Restrict)
 
   /// Supports the expiry sweep ("which pending invitations have lapsed") and
-  /// the per-organization listing, without a sequential scan in either case.
+  /// `findPendingByOrganization` (`organization_id`, `status`, `expires_at > now`).
   @@index([expiresAt])
-  @@index([organizationId, status])
+  @@index([organizationId, status, expiresAt])
   @@map("invitations")
 }
 
@@ -377,9 +378,9 @@ model EmailVerificationToken {
   /// account that no longer exists.
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  /// Supports "the outstanding tokens for this user", which both the reissue
-  /// path and the Phase 24 retention sweep need.
-  @@index([userId])
+  /// Supports "the outstanding unconsumed tokens for this user", which both
+  /// `invalidateForUser` (`user_id`, `consumed_at IS NULL`) and retention sweeps need.
+  @@index([userId, consumedAt])
   /// Supports the expiry sweep.
   @@index([expiresAt])
   @@map("email_verification_tokens")
@@ -403,7 +404,7 @@ model PasswordResetToken {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
+  @@index([userId, consumedAt])
   @@index([expiresAt])
   @@map("password_reset_tokens")
 }
