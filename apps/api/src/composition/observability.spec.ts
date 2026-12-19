@@ -41,6 +41,23 @@ describe("Observability composition root wiring", () => {
     expect(registered).toContain("redis");
   });
 
+  it("marks postgres unhealthy when pool utilization exceeds the configured threshold", async () => {
+    const components = createObservabilityComponents({
+      environment: "test",
+      prisma: { $queryRaw: () => Promise.resolve() },
+      redis: { ping: () => Promise.resolve("PONG") },
+      poolStats: () => ({ totalCount: 10, idleCount: 1, waitingCount: 2, maxCount: 10 }),
+      poolUtilizationThresholdPercent: 80,
+    });
+
+    const result = await components.healthCheckRegistry.check();
+
+    expect(result.status).toBe("unhealthy");
+    expect(result.dependencies.postgres?.status).toBe("down");
+    expect(result.dependencies.postgres?.error).toContain("90%");
+    expect(result.dependencies.redis?.status).toBe("up");
+  });
+
   it("handles shutdown cleanly without error", async () => {
     const components = createObservabilityComponents({
       environment: "test",

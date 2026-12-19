@@ -27,6 +27,24 @@ export interface HealthCheckRegistryOptions {
   readonly defaultTimeoutMs?: number;
 }
 
+/** Snapshot of the Postgres pool used to decide whether readiness still has headroom. */
+export interface DatabasePoolStats {
+  readonly totalCount: number;
+  readonly idleCount: number;
+  readonly waitingCount: number;
+  readonly maxCount: number;
+}
+
+/** Active connections as a percentage of the configured pool maximum. */
+export function poolUtilizationPercent(stats: DatabasePoolStats): number {
+  if (!Number.isFinite(stats.maxCount) || stats.maxCount <= 0) {
+    return 0;
+  }
+  const idleCount = Math.max(0, stats.idleCount);
+  const activeCount = Math.max(0, stats.totalCount - idleCount);
+  return (activeCount / stats.maxCount) * 100;
+}
+
 /**
  * Registry orchestrating liveness/readiness dependency health probes with bounded timeouts.
  *
@@ -37,6 +55,7 @@ export interface HealthCheckRegistryOptions {
 export class HealthCheckRegistry {
   private readonly checks = new Map<string, DependencyCheckRegistration>();
   private readonly defaultTimeoutMs: number;
+  private draining = false;
 
   constructor(options: HealthCheckRegistryOptions = {}) {
     this.defaultTimeoutMs = options.defaultTimeoutMs ?? 2000;
@@ -64,12 +83,40 @@ export class HealthCheckRegistry {
   }
 
   /**
+   * Marks this instance as draining so readiness fails before the HTTP server
+   * stops accepting connections. Liveness deliberately ignores this flag: the
+   * process is still alive and finishing in-flight work.
+   */
+  beginDraining(): void {
+    this.draining = true;
+  }
+
+  isDraining(): boolean {
+    return this.draining;
+  }
+
+  /**
    * Executes all registered dependency checks in parallel with bounded timeouts.
    * Returns a HealthCheckResult containing per-dependency latencies and status.
    */
   async check(timeoutMsOverride?: number): Promise<HealthCheckResult> {
     const overallStart = performance.now();
     const timestamp = new Date().toISOString();
+
+    if (this.draining) {
+      return {
+        status: "unhealthy",
+        timestamp,
+        durationMs: 0,
+        dependencies: {
+          draining: {
+            status: "down",
+            latencyMs: 0,
+            error: "Instance is draining and no longer accepting new traffic",
+          },
+        },
+      };
+    }
 
     const registrations = Array.from(this.checks.values());
     const dependencyResults: Record<string, DependencyCheckResult> = {};
@@ -136,16 +183,40 @@ export class HealthCheckRegistry {
 
 /**
  * Creates a standard health check registration for a Prisma / PostgreSQL database connection.
+ *
+ * When `poolStats` is supplied, the check fails before issuing a query if
+ * active connections exceed the configured utilization threshold. Failing
+ * before the query matters under saturation: `SELECT 1` would otherwise queue
+ * behind the exhausted pool and delay the readiness response.
  */
 export function createPostgresHealthCheck(
   prisma: { $queryRaw: (template: TemplateStringsArray) => Promise<unknown> },
-  options: { timeoutMs?: number; required?: boolean } = {},
+  options: {
+    timeoutMs?: number;
+    required?: boolean;
+    poolStats?: (() => DatabasePoolStats | undefined) | undefined;
+    poolUtilizationThresholdPercent?: number | undefined;
+  } = {},
 ): DependencyCheckRegistration {
   return {
     name: "postgres",
     timeoutMs: options.timeoutMs ?? 2000,
     required: options.required ?? true,
     check: async () => {
+      const stats = options.poolStats?.();
+      if (stats !== undefined) {
+        const utilization = poolUtilizationPercent(stats);
+        const threshold = options.poolUtilizationThresholdPercent ?? 80;
+        if (utilization > threshold) {
+          const activeCount = Math.max(0, stats.totalCount - Math.max(0, stats.idleCount));
+          throw new Error(
+            `Postgres pool utilization ${utilization.toFixed(0)}% ` +
+              `(${String(activeCount)}/${String(stats.maxCount)} active, ` +
+              `${String(stats.waitingCount)} waiting) exceeds the ${String(threshold)}% readiness threshold`,
+          );
+        }
+      }
+
       // Tagged template safe query
       await prisma.$queryRaw`SELECT 1`;
     },

@@ -32,6 +32,11 @@ describe("Composition Root boot smoke test", () => {
     // Rate limiter context
     expect(container.rateLimiter).toBeDefined();
 
+    // Readiness registry has the live dependency probes wired in
+    expect(container.observability?.healthCheckRegistry.getRegisteredNames()).toEqual(
+      expect.arrayContaining(["postgres", "redis"]),
+    );
+
     await container.dispose();
   });
 });

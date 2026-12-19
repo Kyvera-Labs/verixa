@@ -25,6 +25,7 @@ const DEPENDENCY_SCAN_GATE = join(REPO_ROOT, "infra", "ci", "dependency-scan.mjs
 const QUALITY_GATE = join(REPO_ROOT, "infra", "ci", "quality-gate.mjs");
 export const QUALITY_GATES_CONFIG = join(REPO_ROOT, "infra", "ci", "quality-gates.json");
 const PERF_BUDGET = join(REPO_ROOT, "infra", "ci", "perf-budget.ts");
+const BENCHMARK_GATE = join(REPO_ROOT, "infra", "ci", "compare-benchmark-baseline.ts");
 const CHECK_ENV_MATRIX_GATE = join(REPO_ROOT, "infra", "ci", "check-env-matrix.ts");
 const CI_DASHBOARD_GENERATOR = join(REPO_ROOT, "scripts", "ci-dashboard", "generate.ts");
 const SECURITY_FIXTURE_CONFIG = join(
@@ -143,6 +144,11 @@ export function runSbomGenerator(args: readonly string[]): ToolResult {
 /** `tsx infra/ci/perf-budget.ts <args>` — the suite-duration gate. */
 export function runPerfBudget(args: readonly string[]): ToolResult {
   return run(process.execPath, [TSX_CLI, PERF_BUDGET, ...args], REPO_ROOT);
+}
+
+/** `tsx infra/ci/compare-benchmark-baseline.ts <args>` — the benchmark regression gate. */
+export function runBenchmarkGate(args: readonly string[]): ToolResult {
+  return run(process.execPath, [TSX_CLI, BENCHMARK_GATE, ...args], REPO_ROOT);
 }
 
 /** `tsx infra/ci/check-env-matrix.ts <args>` — the environment matrix check. */
