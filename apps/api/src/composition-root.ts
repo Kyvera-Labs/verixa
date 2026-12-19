@@ -14,6 +14,7 @@ import {
   type AuditTransaction,
 } from "@verixa/audit";
 import { PrismaAuthorizationRepository, type AuthorizationRepository } from "@verixa/authorization";
+import { classificationRegistry, type ClassificationLookup } from "@verixa/compliance";
 import { loadConfig } from "@verixa/config";
 import {
   Argon2PasswordHasher,
@@ -267,6 +268,11 @@ export interface GovernanceUseCases {
   readonly permissions: PermissionCheck;
 }
 
+/** Compliance metadata loaded during composition so an incomplete registry prevents startup. */
+export interface ComplianceComponents {
+  readonly classificationRegistry: ClassificationLookup;
+}
+
 export interface Container {
   readonly prisma: PrismaClient;
   readonly eventPublisher: DomainEventPublisher;
@@ -276,6 +282,7 @@ export interface Container {
   readonly authorization: AuthorizationRepository;
   /** Supplied when the governance persistence/use-case layer is enabled. */
   readonly governancePolicies?: PolicyRouteDependencies;
+  readonly compliance: ComplianceComponents;
   readonly notifications: {
     readonly worker: NotificationWorker | undefined;
   };
@@ -562,6 +569,7 @@ export function buildContainer(
           : undefined),
     },
     authorization,
+    compliance: { classificationRegistry },
     governance: buildGovernance(authorization),
     notifications: {
       worker: notificationComposition?.worker,

@@ -32,6 +32,9 @@ describe("Composition Root boot smoke test", () => {
     // Rate limiter context
     expect(container.rateLimiter).toBeDefined();
 
+    // Compliance metadata is validated when the container loads.
+    expect(container.compliance.classificationRegistry).toBeDefined();
+
     await container.dispose();
   });
 });
