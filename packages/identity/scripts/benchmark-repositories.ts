@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { createPrismaClient } from "@verixa/database";
 import { Result } from "@verixa/shared-kernel";
@@ -16,6 +17,7 @@ import { PrismaUserRepository } from "../infrastructure/persistence/prisma-user-
 
 const ITERATIONS = Number(process.env["BENCH_ITERATIONS"] ?? 200);
 const WARMUP = Number(process.env["BENCH_WARMUP"] ?? 20);
+const REGRESSION_THRESHOLD_PCT = 20;
 
 interface Measurement {
   readonly operation: string;
@@ -24,6 +26,25 @@ interface Measurement {
   readonly p99: number;
   readonly min: number;
   readonly max: number;
+}
+
+interface BaselineEntry {
+  readonly operation: string;
+  readonly p50: number;
+  readonly p95: number;
+}
+
+function deltaPct(current: number, baseline: number): number {
+  if (baseline <= 0) return 0;
+  return ((current - baseline) / baseline) * 100;
+}
+
+function loadBaseline(path: string | undefined): Map<string, BaselineEntry> {
+  if (!path) return new Map();
+  // CLI script: path comes explicitly from operator `--baseline <file>` argument.
+  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  const parsed = JSON.parse(readFileSync(path, "utf8")) as readonly BaselineEntry[];
+  return new Map(parsed.map((entry) => [entry.operation, entry]));
 }
 
 function percentile(sortedMs: number[], p: number): number {
@@ -134,13 +155,38 @@ async function main(): Promise<void> {
       }),
     );
 
-    console.log("| Operation | p50 (ms) | p95 (ms) | p99 (ms) | min | max |");
-    console.log("| --- | ---: | ---: | ---: | ---: | ---: |");
+    const baselineArgIdx = process.argv.indexOf("--baseline");
+    const baselinePath = baselineArgIdx >= 0 ? process.argv[baselineArgIdx + 1] : undefined;
+    const jsonArgIdx = process.argv.indexOf("--json");
+    const jsonPath = jsonArgIdx >= 0 ? process.argv[jsonArgIdx + 1] : undefined;
+    const baseline = loadBaseline(baselinePath);
+
+    console.log(
+      "| Operation | p50 (ms) | p95 (ms) | p99 (ms) | min | max | p50 delta | p95 delta | Status |",
+    );
+    console.log("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |");
     for (const r of results) {
+      const base = baseline.get(r.operation);
+      const p50Delta = base ? deltaPct(r.p50, base.p50) : undefined;
+      const p95Delta = base ? deltaPct(r.p95, base.p95) : undefined;
+      const regressed =
+        (p50Delta !== undefined && p50Delta > REGRESSION_THRESHOLD_PCT) ||
+        (p95Delta !== undefined && p95Delta > REGRESSION_THRESHOLD_PCT);
+      const status = base ? (regressed ? "REGRESSED (>20%)" : "OK") : "BASELINE_UNSET";
+      const fmtDelta = (d: number | undefined): string =>
+        d === undefined ? "n/a" : `${d >= 0 ? "+" : ""}${d.toFixed(1)}%`;
+
       console.log(
         `| ${r.operation} | ${r.p50.toFixed(2)} | ${r.p95.toFixed(2)} | ` +
-          `${r.p99.toFixed(2)} | ${r.min.toFixed(2)} | ${r.max.toFixed(2)} |`,
+          `${r.p99.toFixed(2)} | ${r.min.toFixed(2)} | ${r.max.toFixed(2)} | ` +
+          `${fmtDelta(p50Delta)} | ${fmtDelta(p95Delta)} | ${status} |`,
       );
+    }
+
+    if (jsonPath) {
+      // CLI script: path comes explicitly from operator `--json <file>` argument.
+      // eslint-disable-next-line security/detect-non-literal-fs-filename
+      writeFileSync(jsonPath, `${JSON.stringify(results, null, 2)}\n`, "utf8");
     }
   } finally {
     if (seeded.length > 0) {

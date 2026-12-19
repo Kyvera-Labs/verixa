@@ -68,6 +68,7 @@ import {
   WebAuthnAttestationVerifier,
 } from "@verixa/mfa";
 import type { NotificationComposition, NotificationWorker } from "@verixa/notifications";
+import { createContextualLogger } from "@verixa/observability";
 import {
   InMemoryRevocationList,
   InMemorySessionAuditLogger,
@@ -112,15 +113,32 @@ import type { PolicyRouteDependencies } from "./routes/policy.js";
 
 /**
  * Creates the Prisma client with pool settings from validated config (`DATABASE_POOL_SIZE`,
- * `DATABASE_POOL_TIMEOUT_SECONDS`). Explicit `connection_limit` and `pool_timeout` parameters in
- * `DATABASE_URL` still win (see `pgPoolConfig` in @verixa/database).
+ * `DATABASE_POOL_TIMEOUT_SECONDS`) and non-production slow-query logging (`SLOW_QUERY_THRESHOLD_MS`).
+ * Explicit `connection_limit` and `pool_timeout` parameters in `DATABASE_URL` still win (see
+ * `pgPoolConfig` in @verixa/database).
  */
 function createConfiguredPrismaClient(): PrismaClient {
   const config = loadConfig();
-  return createPrismaClient(config.DATABASE_URL, {
-    poolSize: config.DATABASE_POOL_SIZE,
-    poolTimeoutSeconds: config.DATABASE_POOL_TIMEOUT_SECONDS,
+  const slowQueryEnabled = config.NODE_ENV !== "production";
+  const dbLogger = createContextualLogger({
+    name: "verixa-db",
+    level: config.NODE_ENV === "test" ? "silent" : config.LOG_LEVEL,
   });
+
+  return createPrismaClient(
+    config.DATABASE_URL,
+    {
+      poolSize: config.DATABASE_POOL_SIZE,
+      poolTimeoutSeconds: config.DATABASE_POOL_TIMEOUT_SECONDS,
+    },
+    {
+      enabled: slowQueryEnabled,
+      thresholdMs: config.SLOW_QUERY_THRESHOLD_MS,
+      onSlowQuery: (entry) => {
+        dbLogger.warn(entry, "Slow database query detected");
+      },
+    },
+  );
 }
 
 /**

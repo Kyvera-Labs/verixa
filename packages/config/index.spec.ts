@@ -26,6 +26,7 @@ describe("loadConfig", () => {
       DATABASE_URL: "postgres://user:pass@db.example.com:5432/verixa",
       DATABASE_POOL_SIZE: 10,
       DATABASE_POOL_TIMEOUT_SECONDS: 10,
+      SLOW_QUERY_THRESHOLD_MS: 100,
       REDIS_URL: "redis://redis.example.com:6379",
       SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
       SESSION_MAX_CONCURRENT_SESSIONS: 0,
@@ -70,6 +71,7 @@ describe("loadConfig", () => {
       DATABASE_URL: "postgres://verixa:verixa@localhost:5432/verixa",
       DATABASE_POOL_SIZE: 10,
       DATABASE_POOL_TIMEOUT_SECONDS: 10,
+      SLOW_QUERY_THRESHOLD_MS: 100,
       REDIS_URL: "redis://localhost:6379",
       SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
       SESSION_MAX_CONCURRENT_SESSIONS: 0,
@@ -89,6 +91,21 @@ describe("loadConfig", () => {
       OTEL_EXPORTER_OTLP_HEADERS: {},
       OTEL_TRACES_SAMPLER_RATE: 1,
     });
+  });
+
+  it("coerces SLOW_QUERY_THRESHOLD_MS and rejects negative values", () => {
+    const config = loadConfig({
+      SLOW_QUERY_THRESHOLD_MS: "250",
+      SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
+    });
+    expect(config.SLOW_QUERY_THRESHOLD_MS).toBe(250);
+
+    expect(() =>
+      loadConfig({
+        SLOW_QUERY_THRESHOLD_MS: "-1",
+        SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
+      }),
+    ).toThrow(/SLOW_QUERY_THRESHOLD_MS/);
   });
 
   describe("OpenTelemetry OTLP exporter & sampling configuration", () => {
