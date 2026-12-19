@@ -157,6 +157,21 @@ Verixa isn't open to outside contributions yet, while the foundations are
 being laid. [`CONTRIBUTING.md`](CONTRIBUTING.md) describes the workflow the
 maintainers use. To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
+## Contributors
+
+Recognition here is not a commit count: documentation, review, design,
+triage and testing are named alongside code, because that work keeps the
+project alive and is otherwise invisible. Maintainers label merged pull
+requests `recognition:<type>` and the table below updates automatically;
+see [CONTRIBUTING.md](CONTRIBUTING.md#contributor-recognition) to request
+recognition for non-PR work.
+
+<!-- ALL-CONTRIBUTORS-LIST:START -->
+
+_No contributors recognised yet. See CONTRIBUTING.md for how recognition works._
+
+<!-- ALL-CONTRIBUTORS-LIST:END -->
+
 ## License
 
 [MIT](LICENSE). See [`NOTICE`](NOTICE) for third-party attributions and

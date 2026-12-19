@@ -36,3 +36,5 @@ export {
   type ListUsersOptions,
   type SdkUser,
 } from "./src/resources/identity.js";
+
+export type * from "./src/generated/api-types.js";

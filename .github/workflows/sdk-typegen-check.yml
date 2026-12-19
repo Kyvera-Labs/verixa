@@ -1,0 +1,39 @@
+name: SDK typegen drift check
+
+# Why a separate workflow instead of a step in ci.yml: the drift check only
+# needs the OpenAPI contract and the SDK, so it runs in seconds with
+# --ignore-scripts and no database services. A contract change that forgets
+# to regenerate SDK types fails here with the exact command to fix it,
+# instead of surfacing as a type error in an unrelated package later.
+# Rejected: generating types at build time and not committing them. That
+# hides contract changes from review; committed output makes every API
+# shape change visible in the diff that caused it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/api/openapi/**"
+      - "packages/sdk/**"
+      - ".github/workflows/sdk-typegen-check.yml"
+  pull_request:
+    paths:
+      - "apps/api/openapi/**"
+      - "packages/sdk/**"
+      - ".github/workflows/sdk-typegen-check.yml"
+
+# Read-only: this workflow only verifies, it never commits regenerated types.
+permissions:
+  contents: read
+
+jobs:
+  sdk-typegen-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+        with:
+          build: "false"
+          ignore-scripts: "true"
+      - name: Fail if generated SDK types differ from the OpenAPI contract
+        run: pnpm --filter @verixa/sdk check:types-drift

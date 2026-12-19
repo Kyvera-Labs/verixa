@@ -1,0 +1,52 @@
+name: Contributor recognition
+
+# Why this exists: commit counts only recognise code. Docs, review, design
+# and triage keep the project alive and are the least visible work, so a
+# merged PR carrying `recognition:<type>` labels (recognition:code,
+# recognition:doc, recognition:review, recognition:design, ...) adds its
+# author to the README contributors table with those types named.
+# Rejected: the all-contributors GitHub App. It needs org installation
+# permissions and writes on its own schedule; this workflow runs our own
+# script (scripts/update-contributors.mjs, unit-tested) with a token scoped
+# to this job, and the same command works locally for a dry run.
+
+on:
+  pull_request:
+    types: [closed]
+
+# Write access is needed to commit the table update back to main, and is
+# granted to this workflow only; every other workflow stays read-only.
+permissions:
+  contents: write
+
+jobs:
+  recognise:
+    # Only merged PRs count, and only when a maintainer labelled the
+    # contribution types. Unlabelled merges change nothing.
+    if: >-
+      github.event.pull_request.merged == true &&
+      contains(join(github.event.pull_request.labels.*.name, ','), 'recognition:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Update contributors table
+        env:
+          LOGIN: ${{ github.event.pull_request.user.login }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: node scripts/update-contributors.mjs --login "$LOGIN" --labels "$LABELS"
+      - name: Commit if changed
+        run: |
+          if git diff --quiet; then
+            echo "No recognition change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .all-contributorsrc README.md
+          git commit -m "docs: update contributors table [skip ci]"
+          git push
