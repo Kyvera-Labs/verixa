@@ -1,5 +1,8 @@
 import { CaptchaTriggerPolicy } from "@verixa/rate-limiting";
 import type { RateLimitKey, RateLimiter, RateLimitResult } from "@verixa/shared-kernel";
+import type { Redis } from "ioredis";
+
+import { consumeRedisFixedWindow } from "./redis-fixed-window.js";
 
 export interface RateLimitPolicyConfig {
   readonly limit: number;
@@ -7,11 +10,17 @@ export interface RateLimitPolicyConfig {
 }
 
 export interface CredentialRateLimiterOptions {
+  /** Shared Redis client. When present, counters are coordinated across instances. */
+  readonly redis?: Redis | undefined;
+  /** Namespace prepended to every Redis bucket key. */
+  readonly keyPrefix?: string | undefined;
   readonly policies?: Partial<Record<RateLimitKey["action"], RateLimitPolicyConfig>> | undefined;
   readonly defaultPolicy?: RateLimitPolicyConfig | undefined;
   readonly captchaFailureThreshold?: number | undefined;
   readonly captchaWindowMs?: number | undefined;
 }
+
+const DEFAULT_KEY_PREFIX = "ratelimit:credentials:";
 
 /** Default production-grade limits for credential-adjacent endpoints */
 export const DEFAULT_CREDENTIAL_RATE_LIMIT_POLICIES: Record<
@@ -32,9 +41,11 @@ export const DEFAULT_CREDENTIAL_RATE_LIMIT_POLICIES: Record<
  */
 export class ProductionCredentialRateLimiter implements RateLimiter {
   private readonly buckets = new Map<string, { count: number; resetAt: number }>();
+  private readonly keyPrefix: string;
   readonly captchaPolicy: CaptchaTriggerPolicy;
 
   constructor(private readonly options: CredentialRateLimiterOptions = {}) {
+    this.keyPrefix = options.keyPrefix ?? DEFAULT_KEY_PREFIX;
     this.captchaPolicy = new CaptchaTriggerPolicy({
       ...(options.captchaFailureThreshold !== undefined
         ? { failureThreshold: options.captchaFailureThreshold }
@@ -44,13 +55,25 @@ export class ProductionCredentialRateLimiter implements RateLimiter {
   }
 
   async check(key: RateLimitKey): Promise<RateLimitResult> {
-    await Promise.resolve();
-    const policy = this.options.policies?.[key.action] ??
-      DEFAULT_CREDENTIAL_RATE_LIMIT_POLICIES[key.action] ??
-      this.options.defaultPolicy ?? { limit: 60, windowMs: 60_000 };
-
-    const bucketKey = `${key.namespace ?? "default"}:${key.action}:${key.identifier.toLowerCase()}`;
+    const policy = this.policyFor(key);
+    const bucketKey = this.bucketKey(key);
     const now = Date.now();
+
+    if (this.options.redis !== undefined) {
+      const { count, ttlMs } = await consumeRedisFixedWindow(
+        this.options.redis,
+        `${this.keyPrefix}${bucketKey}`,
+        policy.windowMs,
+      );
+      return {
+        allowed: count <= policy.limit,
+        remaining: Math.max(0, policy.limit - count),
+        resetAt: now + ttlMs,
+        limit: policy.limit,
+      };
+    }
+
+    await Promise.resolve();
     const entry = this.buckets.get(bucketKey);
 
     if (!entry || now >= entry.resetAt) {
@@ -82,13 +105,29 @@ export class ProductionCredentialRateLimiter implements RateLimiter {
   }
 
   async reset(key: RateLimitKey): Promise<void> {
-    await Promise.resolve();
-    const bucketKey = `${key.namespace ?? "default"}:${key.action}:${key.identifier.toLowerCase()}`;
-    this.buckets.delete(bucketKey);
+    const bucketKey = this.bucketKey(key);
+    if (this.options.redis !== undefined) {
+      await this.options.redis.del(`${this.keyPrefix}${bucketKey}`);
+    } else {
+      await Promise.resolve();
+      this.buckets.delete(bucketKey);
+    }
     this.captchaPolicy.recordSuccess({
       identifier: key.identifier,
       action: key.action,
     });
+  }
+
+  private policyFor(key: RateLimitKey): RateLimitPolicyConfig {
+    return (
+      this.options.policies?.[key.action] ??
+      DEFAULT_CREDENTIAL_RATE_LIMIT_POLICIES[key.action] ??
+      this.options.defaultPolicy ?? { limit: 60, windowMs: 60_000 }
+    );
+  }
+
+  private bucketKey(key: RateLimitKey): string {
+    return `${key.namespace ?? "default"}:${key.action}:${key.identifier.toLowerCase()}`;
   }
 }
 

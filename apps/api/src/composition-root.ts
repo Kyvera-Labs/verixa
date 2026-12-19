@@ -21,7 +21,6 @@ import {
   DEFAULT_LOCKOUT_POLICY,
   ConfirmEmailVerification,
   ConfirmPasswordReset,
-  NoSessionsRevoker,
   NullCredentialNotifier,
   PrismaCredentialsUnitOfWork,
   RegisterUserWithPassword,
@@ -36,6 +35,7 @@ import {
   OpenComplianceCase,
   RecordComplianceApproval,
   TransitionComplianceCase,
+  type ComplianceCaseRepository,
   type PermissionCheck,
 } from "@verixa/governance";
 import {
@@ -59,9 +59,9 @@ import {
 } from "@verixa/identity";
 import {
   InMemoryDomainEventPublisher,
-  InMemoryMfaMethodRepository,
   InMemoryWebAuthnChallengeRepository,
   InMemoryWebAuthnCredentialRepository,
+  PrismaMfaMethodRepository,
   RegisterWebAuthnCredential,
   VerifyWebAuthnAssertion,
   WebAuthnAssertionVerifier,
@@ -74,10 +74,14 @@ import {
   IssueSession,
   JwtTokenSigner,
   Logout,
+  LogoutEverywhere,
   PrismaSessionRepository,
+  RedisRevocationList,
   RefreshAccessToken,
   SessionExpiryPolicy,
+  SessionsPackageRevoker,
   SigningKeyProvider,
+  type RevocationList,
 } from "@verixa/sessions";
 import {
   BruteForcePolicy,
@@ -93,14 +97,20 @@ import {
   type StellarNetwork,
   type TransactionSigner,
 } from "@verixa/stellar-anchor";
+import { Redis } from "ioredis";
 
 import {
   createObservabilityComponents,
   type ObservabilityContainer,
 } from "./composition/observability.js";
 import { createCredentialRateLimiter } from "./composition/rate-limiting.js";
+import { RedisBruteForceAttemptStore } from "./composition/redis-brute-force-attempt-store.js";
+import { RedisComplianceCaseRepository } from "./composition/redis-compliance-case-repository.js";
+import { RedisWebAuthnChallengeRepository } from "./composition/redis-webauthn-challenge-repository.js";
+import { RedisWebAuthnCredentialRepository } from "./composition/redis-webauthn-credential-repository.js";
 import { registerAuditSubscribers } from "./composition/register-audit-subscribers.js";
 import { registerNotificationSubscribers } from "./composition/register-notification-subscribers.js";
+import { StructuredSessionAuditLogger } from "./composition/structured-session-audit-logger.js";
 import type { PolicyRouteDependencies } from "./routes/policy.js";
 
 /**
@@ -121,6 +131,27 @@ function createConfiguredPrismaClient(): PrismaClient {
     poolSize: config.DATABASE_POOL_SIZE,
     poolTimeoutSeconds: config.DATABASE_POOL_TIMEOUT_SECONDS,
   });
+}
+
+/**
+ * Creates the shared Redis client used for cross-instance coordination.
+ *
+ * `lazyConnect` keeps `buildContainer()` a pure graph-assembly step: no socket opens until the
+ * first command, so a process with no Redis traffic can still boot and dispose cleanly.
+ */
+function createConfiguredRedisClient(): Redis {
+  const client = new Redis(process.env["REDIS_URL"] ?? "redis://localhost:6379", {
+    lazyConnect: true,
+    maxRetriesPerRequest: 1,
+  });
+
+  // ioredis emits connection errors as events; without a listener Node terminates the process.
+  client.on("error", (error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`redis connection error: ${message}\n`);
+  });
+
+  return client;
 }
 
 /**
@@ -149,6 +180,17 @@ function positiveIntFromEnv(name: string, fallback: number): number {
 
   const parsed = Number(raw);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+/** Reads a non-negative integer setting, falling back when absent or malformed. */
+function nonNegativeIntFromEnv(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === "") {
+    return fallback;
+  }
+
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
 /**
@@ -269,6 +311,8 @@ export interface GovernanceUseCases {
 
 export interface Container {
   readonly prisma: PrismaClient;
+  /** Shared Redis client when the deployment uses one; absent in test containers. */
+  readonly redis?: Redis | undefined;
   readonly eventPublisher: DomainEventPublisher;
   readonly identity: IdentityUseCases;
   readonly credentials: CredentialUseCases;
@@ -312,6 +356,8 @@ export interface ContainerOverrides {
   readonly queryAuditEvents?: QueryAuditEvents | undefined;
   readonly exportAuditEvents?: ExportAuditEvents | undefined;
   readonly rateLimiter?: RateLimiter | undefined;
+  /** Inject a Redis client for tests instead of letting the container construct one. */
+  readonly redis?: Redis | undefined;
   /** Notification subscribers and worker supplied by the notification phase. */
   readonly notificationComposition?: NotificationComposition | undefined;
 }
@@ -319,13 +365,16 @@ export interface ContainerOverrides {
 /**
  * Wires compliance case management.
  *
- * Cases live in process memory for now (see `InMemoryComplianceCaseRepository`);
- * swapping in a database adapter changes only the repository constructed here.
- * Approver eligibility is answered by the RBAC store: signing off as role `R`
- * requires the `compliance-cases:approve:R` permission in the organization.
+ * Production builds pass a Redis-backed repository so every API instance sees
+ * the same cases; tests and single-process development default to the
+ * in-memory implementation. Approver eligibility is answered by the RBAC store:
+ * signing off as role `R` requires the `compliance-cases:approve:R` permission
+ * in the organization.
  */
-export function buildGovernance(authorization: AuthorizationRepository): GovernanceUseCases {
-  const repository = new InMemoryComplianceCaseRepository();
+export function buildGovernance(
+  authorization: AuthorizationRepository,
+  repository: ComplianceCaseRepository = new InMemoryComplianceCaseRepository(),
+): GovernanceUseCases {
   const publisher = new InMemoryEventPublisher();
   return {
     openCase: new OpenComplianceCase(repository, publisher),
@@ -355,6 +404,15 @@ export function buildContainer(
   overrides: ContainerOverrides = {},
 ): Container {
   const prisma = prismaClient ?? createConfiguredPrismaClient();
+  const redis =
+    overrides.redis ??
+    (process.env["NODE_ENV"] === "test" ? undefined : createConfiguredRedisClient());
+  const ownsRedis = overrides.redis === undefined && redis !== undefined;
+  const observability = createObservabilityComponents({
+    environment: process.env["NODE_ENV"],
+    prisma,
+    ...(redis !== undefined ? { redis } : {}),
+  });
 
   const users = new PrismaUserRepository(prisma);
   const organizations = new PrismaOrganizationRepository(prisma);
@@ -368,17 +426,41 @@ export function buildContainer(
   const passwordHasher = new Argon2PasswordHasher();
   const credentialsUnitOfWork = new PrismaCredentialsUnitOfWork(prisma);
 
-  // Default adapters until the real ones are wired: `NullCredentialNotifier` delivers nothing and
-  // never logs tokens, `NoSessionsRevoker` revokes nothing, and `NoopRateLimiter` allows every
-  // request. The call sites already exist, so wiring the real adapters needs no use-case changes.
+  // `NullCredentialNotifier` remains the default notifier until a delivery adapter is configured.
+  // Session revocation, rate limiting and brute-force counters share Redis so every API instance
+  // observes the same decisions; tests keep the in-memory adapters.
+  const sessionRepository = new PrismaSessionRepository(prisma);
+  const sessionSigner = new JwtTokenSigner(
+    new SigningKeyProvider({
+      secret:
+        process.env["SESSION_ACCESS_TOKEN_SECRET"] ??
+        "verixa-development-secret-key-at-least-32-chars-long",
+    }),
+  );
+  const sessionExpiryPolicy = SessionExpiryPolicy.default();
+  const revocationList: RevocationList =
+    redis === undefined ? new InMemoryRevocationList() : new RedisRevocationList(redis);
+  const sessionAuditLogger =
+    redis === undefined
+      ? new InMemorySessionAuditLogger()
+      : new StructuredSessionAuditLogger(observability.logger);
+  const logoutEverywhere = new LogoutEverywhere(sessionRepository, revocationList);
+  const maxConcurrentSessions = nonNegativeIntFromEnv("SESSION_MAX_CONCURRENT_SESSIONS", 0);
+
   const credentialNotifier = new NullCredentialNotifier();
-  const sessionRevoker = new NoSessionsRevoker();
+  const sessionRevoker = new SessionsPackageRevoker(logoutEverywhere);
   const rateLimiter: RateLimiter =
     overrides.rateLimiter ??
-    (process.env["NODE_ENV"] === "test" ? new NoopRateLimiter() : createCredentialRateLimiter());
+    (process.env["NODE_ENV"] === "test"
+      ? new NoopRateLimiter()
+      : createCredentialRateLimiter(redis === undefined ? {} : { redis }));
   // Counts failures the per-credential lockout cannot see (unknown addresses,
-  // password spraying). In-memory and per process until a durable store is wired.
-  const bruteForceAttempts = new BruteForcePolicy(new InMemoryBruteForceAttemptStore());
+  // password spraying). Shared through Redis in non-test deployments.
+  const bruteForceAttempts = new BruteForcePolicy(
+    redis === undefined
+      ? new InMemoryBruteForceAttemptStore()
+      : new RedisBruteForceAttemptStore(redis),
+  );
 
   // Audit recording. Failures are logged and never propagated -- see
   // RecordAuditEvent on why a failed audit write must not fail the operation
@@ -450,9 +532,15 @@ export function buildContainer(
   const webauthnRpId = process.env["WEBAUTHN_RP_ID"] ?? "localhost";
   const webauthnOrigin = process.env["WEBAUTHN_ORIGIN"] ?? "http://localhost:3000";
 
-  const mfaMethodRepo = new InMemoryMfaMethodRepository();
-  const webAuthnCredentialRepo = new InMemoryWebAuthnCredentialRepository();
-  const webAuthnChallengeRepo = new InMemoryWebAuthnChallengeRepository();
+  const mfaMethodRepo = new PrismaMfaMethodRepository(prisma);
+  const webAuthnCredentialRepo =
+    redis === undefined
+      ? new InMemoryWebAuthnCredentialRepository()
+      : new RedisWebAuthnCredentialRepository(redis);
+  const webAuthnChallengeRepo =
+    redis === undefined
+      ? new InMemoryWebAuthnChallengeRepository()
+      : new RedisWebAuthnChallengeRepository(redis);
   const mfaEventPublisher = new InMemoryDomainEventPublisher();
   const attestationVerifier = new WebAuthnAttestationVerifier();
   const assertionVerifier = new WebAuthnAssertionVerifier();
@@ -482,6 +570,7 @@ export function buildContainer(
 
   return {
     prisma,
+    redis,
     eventPublisher,
     rateLimiter,
     identity: {
@@ -562,53 +651,45 @@ export function buildContainer(
           : undefined),
     },
     authorization,
-    governance: buildGovernance(authorization),
+    governance: buildGovernance(
+      authorization,
+      redis === undefined ? undefined : new RedisComplianceCaseRepository(redis),
+    ),
     notifications: {
       worker: notificationComposition?.worker,
     },
     sessions: {
       issueSession: new IssueSession(
-        new PrismaSessionRepository(prisma),
-        new JwtTokenSigner(
-          new SigningKeyProvider({
-            secret:
-              process.env["SESSION_ACCESS_TOKEN_SECRET"] ??
-              "verixa-development-secret-key-at-least-32-chars-long",
-          }),
-        ),
-        SessionExpiryPolicy.default(),
-        new InMemoryRevocationList(),
-        new InMemorySessionAuditLogger(),
+        sessionRepository,
+        sessionSigner,
+        sessionExpiryPolicy,
+        revocationList,
+        sessionAuditLogger,
+        maxConcurrentSessions,
       ),
       refreshAccessToken: new RefreshAccessToken(
-        new PrismaSessionRepository(prisma),
-        new JwtTokenSigner(
-          new SigningKeyProvider({
-            secret:
-              process.env["SESSION_ACCESS_TOKEN_SECRET"] ??
-              "verixa-development-secret-key-at-least-32-chars-long",
-          }),
-        ),
-        new InMemoryRevocationList(),
-        SessionExpiryPolicy.default(),
+        sessionRepository,
+        sessionSigner,
+        revocationList,
+        sessionExpiryPolicy,
         rateLimiter,
       ),
-      logout: new Logout(new PrismaSessionRepository(prisma), new InMemoryRevocationList()),
+      logout: new Logout(sessionRepository, revocationList),
     },
     mfa: {
       registerWebAuthnCredential,
       verifyWebAuthnAssertion,
     },
-    observability: createObservabilityComponents({
-      environment: process.env["NODE_ENV"],
-      prisma,
-    }),
+    observability,
     dispose: async () => {
       // Drained *before* disconnecting, and only because the batched writer
       // may hold entries that are not in the database yet. Skipping this is
       // the one way the queue's bounded delay becomes permanent data loss.
       await batchedWriter?.stop();
       await notificationComposition?.worker.stop();
+      if (ownsRedis && redis !== undefined) {
+        redis.disconnect();
+      }
       await prisma.$disconnect();
     },
   };

@@ -155,7 +155,14 @@ export function buildApp(options: BuildAppOptions = {}) {
       : process.env["NODE_ENV"] !== "test";
 
   if (enableRateLimit) {
-    const rateLimitOpts = typeof options.rateLimit === "object" ? options.rateLimit : {};
+    const configuredRateLimit = typeof options.rateLimit === "object" ? options.rateLimit : {};
+    const inheritedRedis = options.container?.redis;
+    const rateLimitOpts: RateLimitPluginOptions = {
+      ...configuredRateLimit,
+      ...(configuredRateLimit.redisClient === undefined && inheritedRedis !== undefined
+        ? { redisClient: inheritedRedis }
+        : {}),
+    };
     registerRateLimit(app, rateLimitOpts);
   }
 
