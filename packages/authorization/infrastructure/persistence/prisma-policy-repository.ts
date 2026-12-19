@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@verixa/database";
 
+import type { AuthorizationDecisionCacheInvalidator } from "../../application/ports/authorization-decision-cache-invalidator.js";
 import type { PolicyRepository } from "../../application/ports/policy-repository.js";
 import type { Policy, PolicyId } from "../../domain/entities/policy.js";
 
@@ -8,7 +9,10 @@ import { PolicyMapper } from "./policy-mapper.js";
 
 /** Prisma adapter for the append-only `PolicyRepository` port. */
 export class PrismaPolicyRepository implements PolicyRepository {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly cacheInvalidator?: AuthorizationDecisionCacheInvalidator,
+  ) {}
 
   async save(policy: Policy): Promise<void> {
     // createMany + skipDuplicates is an atomic insert-if-absent for the
@@ -21,6 +25,7 @@ export class PrismaPolicyRepository implements PolicyRepository {
         })
         .then(() => undefined),
     );
+    await this.cacheInvalidator?.invalidatePermissionDecisions();
   }
 
   async findById(id: PolicyId): Promise<Policy | undefined> {

@@ -7,6 +7,10 @@ export {
   type NotificationTemplateDefinition,
 } from "./domain/entities/notification-template.js";
 export { TemplateRegistry } from "./domain/services/template-registry.js";
+export type { NotificationTemplateRepository } from "./application/ports/notification-template-repository.js";
+export { InMemoryNotificationTemplateRepository } from "./infrastructure/in-memory-notification-template-repository.js";
+export { CachedNotificationTemplateRepository } from "./infrastructure/cached-template-repository.js";
+export type { CachedTemplateRepositoryOptions } from "./infrastructure/cached-template-repository.js";
 export {
   InMemoryNotificationDispatcher,
   NotificationService,

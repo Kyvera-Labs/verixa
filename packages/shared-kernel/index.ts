@@ -3,6 +3,14 @@ export type {
   BruteForceAttemptStore,
 } from "./application/ports/brute-force-attempt-store.js";
 export {
+  DEFAULT_CACHE_TTLS_SECONDS,
+  formatCacheKey,
+  InMemoryCachePort,
+  isValidCacheKey,
+  NoopCachePort,
+} from "./application/ports/cache-port.js";
+export type { CachePort } from "./application/ports/cache-port.js";
+export {
   BruteForcePolicy,
   DEFAULT_BRUTE_FORCE_THRESHOLDS,
 } from "./application/services/brute-force-policy.js";

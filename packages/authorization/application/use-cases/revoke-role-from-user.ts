@@ -7,6 +7,7 @@ import {
   UserRoleAssignment,
   type UserRoleAssignmentId,
 } from "../../domain/entities/user-role-assignment.js";
+import type { AuthorizationDecisionCacheInvalidator } from "../ports/authorization-decision-cache-invalidator.js";
 import type { UserRoleAssignmentRepository } from "../ports/user-role-assignment-repository.js";
 
 export interface RevokeRoleFromUserCommand {
@@ -31,7 +32,10 @@ export type RevokeRoleFromUserError = NotFoundError | ValidationError;
  * provides neither form.
  */
 export class RevokeRoleFromUser {
-  constructor(private readonly userRoleAssignmentRepository: UserRoleAssignmentRepository) {}
+  constructor(
+    private readonly userRoleAssignmentRepository: UserRoleAssignmentRepository,
+    private readonly cacheInvalidator?: AuthorizationDecisionCacheInvalidator,
+  ) {}
 
   async execute(
     command: RevokeRoleFromUserCommand,
@@ -46,6 +50,7 @@ export class RevokeRoleFromUser {
       }
 
       await this.userRoleAssignmentRepository.revoke(assignment.id);
+      await this.cacheInvalidator?.invalidatePermissionDecisions();
       return Result.ok(assignment);
     }
 
@@ -73,6 +78,7 @@ export class RevokeRoleFromUser {
       }
 
       await this.userRoleAssignmentRepository.revoke(matchingAssignment.id);
+      await this.cacheInvalidator?.invalidatePermissionDecisions();
       return Result.ok(matchingAssignment);
     }
 

@@ -9,6 +9,7 @@ import {
   type AuthorizationDecisionSource,
   type AuthorizationPrecedence,
 } from "../../domain/authorization-decision.js";
+import type { AuthorizationEvaluator } from "../ports/authorization-evaluator.js";
 import type { PolicyDecisionPoint } from "../ports/policy-decision-point.js";
 import type { RoleDecision, RolePermissionGate } from "../ports/role-permission-gate.js";
 
@@ -29,7 +30,7 @@ import type { RoleDecision, RolePermissionGate } from "../ports/role-permission-
  * permits because something was unavailable. An unsafe precedence configuration throws at
  * construction.
  */
-export class AuthorizationService {
+export class AuthorizationService implements AuthorizationEvaluator {
   private readonly precedence: AuthorizationPrecedence;
 
   constructor(
