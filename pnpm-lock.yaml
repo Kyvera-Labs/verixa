@@ -131,6 +131,9 @@ importers:
       '@verixa/authorization':
         specifier: workspace:*
         version: link:../../packages/authorization
+      '@verixa/compliance':
+        specifier: workspace:*
+        version: link:../../packages/compliance
       '@verixa/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -287,6 +290,9 @@ importers:
 
   packages/compliance:
     dependencies:
+      '@verixa/database':
+        specifier: workspace:*
+        version: link:../database
       '@verixa/shared-kernel':
         specifier: workspace:*
         version: link:../shared-kernel
