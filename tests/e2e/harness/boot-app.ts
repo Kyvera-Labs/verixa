@@ -58,6 +58,9 @@ export async function bootApp(options: {
         SESSION_ACCESS_TOKEN_SECRET: "e2e-only-secret-value-with-more-than-32-chars",
         VERIXA_BUILD_VERSION: options.version ?? "e2e-smoke",
         LOG_LEVEL: "error",
+        // Tests stop the server directly; a five second load-balancer drain window
+        // would only slow teardown without exercising any routing behaviour.
+        SHUTDOWN_DRAIN_DELAY_MS: "0",
       },
       stdio: ["ignore", "pipe", "pipe"],
     },

@@ -4,7 +4,7 @@ import {
   HealthCheckRegistry,
 } from "@verixa/observability";
 import Fastify from "fastify";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { registerHealthRoutes } from "./health.js";
 
@@ -36,6 +36,25 @@ describe("Health routes (/health/live, /health, /health/ready)", () => {
     const res = await app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: "ok" });
+
+    await app.close();
+  });
+
+  it("GET /health returns 503 while draining while /health/live remains 200", async () => {
+    const app = Fastify();
+    let draining = false;
+    registerHealthRoutes(app, { isDraining: () => draining });
+    await app.ready();
+
+    draining = true;
+
+    const health = await app.inject({ method: "GET", url: "/health" });
+    expect(health.statusCode).toBe(503);
+    expect(health.json()).toEqual({ status: "draining" });
+
+    const live = await app.inject({ method: "GET", url: "/health/live" });
+    expect(live.statusCode).toBe(200);
+    expect(live.json()).toEqual({ status: "ok" });
 
     await app.close();
   });
@@ -91,6 +110,31 @@ describe("Health routes (/health/live, /health, /health/ready)", () => {
     expect(body.dependencies["postgres"]?.status).toBe("up");
     expect(body.dependencies["redis"]?.status).toBe("down");
     expect(body.dependencies["redis"]?.error).toContain("Redis cluster node down");
+
+    await app.close();
+  });
+
+  it("GET /health/ready returns 503 while draining without running dependency checks", async () => {
+    const app = Fastify();
+    const check = vi.fn(() => Promise.resolve());
+    const registry = new HealthCheckRegistry();
+    registry.register({ name: "postgres", check, required: true });
+
+    let draining = false;
+    registerHealthRoutes(app, {
+      healthCheckRegistry: registry,
+      isDraining: () => draining,
+    });
+    await app.ready();
+
+    draining = true;
+    const res = await app.inject({ method: "GET", url: "/health/ready" });
+
+    expect(res.statusCode).toBe(503);
+    const body = res.json<HealthCheckReport & { status: string }>();
+    expect(body.status).toBe("draining");
+    expect(body.dependencies).toEqual({});
+    expect(check).not.toHaveBeenCalled();
 
     await app.close();
   });
