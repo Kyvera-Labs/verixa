@@ -472,6 +472,138 @@ export const rateLimitAllowlistSchema = z.object({
 });
 
 /**
+ * Post-expiry action for a retention policy: what happens to data when the
+ * retention period expires.
+ */
+export const RETENTION_POST_EXPIRY_ACTIONS = ["anonymize", "hard-delete", "flag-for-review"] as const;
+export type RetentionPostExpiryActionConfig = (typeof RETENTION_POST_EXPIRY_ACTIONS)[number];
+
+/**
+ * Trigger event for retention countdown: when the retention period begins.
+ */
+export const RETENTION_TRIGGER_EVENTS = [
+  "account-closure",
+  "last-activity",
+  "creation",
+  "explicit-request",
+] as const;
+export type RetentionTriggerEventConfig = (typeof RETENTION_TRIGGER_EVENTS)[number];
+
+/**
+ * Retention policy configuration schema for a single data classification.
+ *
+ * Defines how long records with a given classification should be kept after
+ * a trigger event, and what action to take once the retention period expires.
+ * Context-specific overrides can be provided to deviate from the default for
+ * a particular bounded context (e.g., audit context may have longer retention).
+ *
+ * Example:
+ * ```json
+ * {
+ *   "classification": "sensitive",
+ *   "periodDays": 90,
+ *   "triggerEvent": "creation",
+ *   "postExpiryAction": "anonymize",
+ *   "contextOverrides": {
+ *     "audit": {
+ *       "periodDays": 2555,
+ *       "triggerEvent": "creation",
+ *       "postExpiryAction": "hard-delete"
+ *     }
+ *   }
+ * }
+ * ```
+ */
+export const retentionPolicyConfigSchema = z.object({
+  classification: z
+    .enum(["public", "internal", "sensitive", "restricted"] as const)
+    .describe("Data classification this policy applies to"),
+
+  periodDays: z
+    .coerce.number()
+    .int("Retention period must be an integer")
+    .positive("Retention period must be positive")
+    .describe("Retention duration in days"),
+
+  triggerEvent: z
+    .enum(RETENTION_TRIGGER_EVENTS)
+    .describe("Event marking the start of retention countdown"),
+
+  postExpiryAction: z
+    .enum(RETENTION_POST_EXPIRY_ACTIONS)
+    .describe("Action to take after retention period expires"),
+
+  contextOverrides: z
+    .record(
+      z.string().describe("Bounded context name (e.g., 'audit', 'identity')"),
+      z
+        .object({
+          periodDays: z
+            .coerce.number()
+            .int("Retention period must be an integer")
+            .positive("Retention period must be positive")
+            .describe("Context-specific retention duration in days"),
+
+          triggerEvent: z
+            .enum(RETENTION_TRIGGER_EVENTS)
+            .describe("Context-specific trigger event for retention countdown"),
+
+          postExpiryAction: z
+            .enum(RETENTION_POST_EXPIRY_ACTIONS)
+            .describe("Context-specific post-expiry action"),
+        })
+        .describe("Override policy for a specific bounded context"),
+    )
+    .default({})
+    .describe(
+      "Optional context-specific overrides: each context maps to a policy that " +
+        "shadows the global default for that classification",
+    ),
+});
+
+export type RetentionPolicyConfig = z.infer<typeof retentionPolicyConfigSchema>;
+
+/**
+ * Retention policy set configuration schema: a complete set of retention
+ * policies organized by classification.
+ *
+ * Loaded at application startup and validated for consistency:
+ * - Every policy set must have no duplicate classification+context combinations.
+ * - Every context override must have a corresponding global default.
+ * - Policies must respect the domain model constraints (positive period, valid actions).
+ *
+ * Example:
+ * ```json
+ * [
+ *   {
+ *     "classification": "public",
+ *     "periodDays": 30,
+ *     "triggerEvent": "creation",
+ *     "postExpiryAction": "hard-delete"
+ *   },
+ *   {
+ *     "classification": "sensitive",
+ *     "periodDays": 90,
+ *     "triggerEvent": "creation",
+ *     "postExpiryAction": "anonymize",
+ *     "contextOverrides": {
+ *       "audit": {
+ *         "periodDays": 2555,
+ *         "triggerEvent": "creation",
+ *         "postExpiryAction": "hard-delete"
+ *       }
+ *     }
+ *   }
+ * ]
+ * ```
+ */
+export const retentionPoliciesSchema = z
+  .array(retentionPolicyConfigSchema)
+  .describe("Array of retention policies per data classification");
+
+export type RetentionPoliciesConfig = z.infer<typeof retentionPoliciesSchema>;
+
+/**
  * Returns all environment variable keys defined in the configuration schema.
  */
 export function getSchemaKeys(): readonly string[] {
