@@ -71,7 +71,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies for the waiver validator
@@ -157,7 +157,7 @@ jobs:
           echo "A HIGH or CRITICAL vulnerability was found in an OS package of the final image."
           echo ""
           echo "1. Identify the package and the fixed Alpine release in the table above."
-          echo "2. Update the base image in apps/api/Dockerfile to a Node 22 Alpine tag that"
+          echo "2. Update the base image in apps/api/Dockerfile to a Node 24 Alpine tag that"
           echo "   carries the fix, or add the patch release the advisory names."
           echo "3. Re-run this workflow. Rebuild the image and re-check the non-root and"
           echo "   pruned-contents assertions in the 'docker' job of ci.yml at the same time,"

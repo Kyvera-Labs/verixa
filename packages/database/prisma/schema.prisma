@@ -664,6 +664,10 @@ model MfaMethod {
 
   lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
 
+  failedAttempts Int       @default(0) @map("failed_attempts")
+  lockedUntil    DateTime? @map("locked_until") @db.Timestamptz(3)
+  lastUsedStep   Int?      @map("last_used_step")
+
   createdAt DateTime @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
 
