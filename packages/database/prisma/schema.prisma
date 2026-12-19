@@ -707,9 +707,10 @@ model Session {
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   refreshTokens RefreshToken[]
 
-  /// Supports "this user's active sessions" (Issue 095's `ListActiveSessions`)
-  /// and `LogoutEverywhere`'s bulk revoke.
-  @@index([userId])
+  /// Composite `(user_id, revoked_at)` supports both "this user's active sessions"
+  /// (`revoked_at IS NULL`) and `LogoutEverywhere` (`user_id = $1`) via prefix scan,
+  /// replacing the single-column `user_id` index without extra write amplification.
+  @@index([userId, revokedAt])
   /// Supports an expiry sweep, the same shape as the token tables above.
   @@index([expiresAt])
   @@map("sessions")

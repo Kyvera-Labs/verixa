@@ -163,6 +163,23 @@ export function createIdentityResolvers(container: Container) {
 export function createIdentityLoaders(container: Container) {
   return {
     Organization: {
+      owner: async (
+        queries: Array<{ obj: GraphQLOrganization }>,
+      ): Promise<Array<GraphQLUser | null>> => {
+        const uniqueOwnerIds = [...new Set(queries.map((q) => q.obj.ownerId))];
+        const entries = await Promise.all(
+          uniqueOwnerIds.map(async (ownerId) => {
+            const result = await container.identity.getUser.execute({
+              id: asId<"UserId">(ownerId),
+            });
+            const user = Result.isOk(result) && result.value ? toGraphQLUser(result.value) : null;
+            return [ownerId, user] as const;
+          }),
+        );
+        const byId = new Map<string, GraphQLUser | null>(entries);
+        return queries.map((q) => byId.get(q.obj.ownerId) ?? null);
+      },
+
       users: async (queries: Array<{ obj: GraphQLOrganization }>): Promise<GraphQLUser[][]> => {
         const orgIds = queries.map((q) => asId<"OrganizationId">(q.obj.id));
         const result = await container.identity.getUsersByOrganizationIds.execute({
@@ -174,6 +191,25 @@ export function createIdentityLoaders(container: Container) {
           const users = map.get(asId<"OrganizationId">(q.obj.id)) ?? [];
           return users.map(toGraphQLUser);
         });
+      },
+    },
+
+    User: {
+      organizations: async (
+        queries: Array<{ obj: GraphQLUser }>,
+      ): Promise<GraphQLOrganization[][]> => {
+        const uniqueUserIds = [...new Set(queries.map((q) => q.obj.id))];
+        const entries = await Promise.all(
+          uniqueUserIds.map(async (userId) => {
+            const result = await container.identity.getUserOrganizations.execute({
+              userId: asId<"UserId">(userId),
+            });
+            const orgs = Result.isOk(result) ? result.value.map(toGraphQLOrganization) : [];
+            return [userId, orgs] as const;
+          }),
+        );
+        const byUserId = new Map<string, GraphQLOrganization[]>(entries);
+        return queries.map((q) => byUserId.get(q.obj.id) ?? []);
       },
     },
   };
