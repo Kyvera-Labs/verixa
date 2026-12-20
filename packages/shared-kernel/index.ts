@@ -50,3 +50,11 @@ export {
   type RateLimiter,
 } from "./application/ports/rate-limiter.js";
 export type { RouteRegistration } from "./interface/route-registration.js";
+export { PluginRegistry } from "./plugins/plugin-registry.js";
+export type {
+  PluginContext,
+  PluginNotificationMessage,
+  PluginNotificationSender,
+  PluginRequestContext,
+  VerixaPlugin,
+} from "./plugins/plugin.js";

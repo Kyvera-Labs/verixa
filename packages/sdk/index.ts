@@ -36,3 +36,13 @@ export {
   type ListUsersOptions,
   type SdkUser,
 } from "./src/resources/identity.js";
+
+export {
+  convertOpenApiToPostman,
+  createPostmanEnvironment,
+  type OpenApiDocument,
+  type OpenApiOperation,
+  type OpenApiParameter,
+  type PostmanCollection,
+  type PostmanEnvironment,
+} from "./src/postman.js";

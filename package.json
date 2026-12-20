@@ -41,6 +41,7 @@
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
+    "postman:generate": "tsx scripts/generate-postman-collection.ts",
     "release:dry-run": "semantic-release --dry-run --no-ci",
     "perf:budget": "tsx infra/ci/perf-budget.ts",
     "perf:benchmark-gate": "tsx infra/ci/compare-benchmark-baseline.ts"
