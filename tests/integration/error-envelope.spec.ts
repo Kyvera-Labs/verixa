@@ -52,6 +52,12 @@ const unusedContainer = loginContainer(() => {
   throw new Error("the use case must not run for this request");
 });
 
+/** A caller who authenticates but lacks the reviewer permission. */
+const nonReviewerContainer = {
+  ...unusedContainer,
+  authorization: { hasPermission: () => Promise.resolve(false) },
+} as unknown as Container;
+
 describe("shared error envelope", () => {
   let client: HttpTestClient | undefined;
 
@@ -87,9 +93,11 @@ describe("shared error envelope", () => {
   });
 
   it("403 FORBIDDEN: a request refused by a route guard", async () => {
-    client = await createHttpTestClient(unusedContainer);
+    client = await createHttpTestClient(nonReviewerContainer);
 
-    const response = await client.request.get("/verification/review-queue");
+    const response = await client.request
+      .get("/verification/review-queue")
+      .set({ "x-user-id": "usr_member", "x-org-id": "org_1" });
 
     expect(response.status).toBe(403);
     const body = response.body as ErrorEnvelope;

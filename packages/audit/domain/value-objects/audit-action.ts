@@ -41,7 +41,9 @@ export type AuditAction =
   | "audit.log.queried"
   | "audit.log.exported"
   | "audit.chain.verified"
-  | "audit.chain.anchored";
+  | "audit.chain.anchored"
+  // Compliance context
+  | "compliance.erasure.executed";
 
 /**
  * Type guard for valid audit actions.
@@ -80,6 +82,7 @@ export function isAuditAction(value: string): value is AuditAction {
     "audit.log.exported",
     "audit.chain.verified",
     "audit.chain.anchored",
+    "compliance.erasure.executed",
   ];
 
   return validActions.includes(value);

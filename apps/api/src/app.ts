@@ -25,6 +25,7 @@ import {
 } from "./plugins/baseline-response-headers.js";
 import { NO_CORS, registerCors, type CorsPolicy } from "./plugins/cors.js";
 import { registerHttpMetrics, type HttpMetricsOptions } from "./plugins/http-metrics.js";
+import { registerOpenApi } from "./plugins/openapi.js";
 import { registerRateLimit, type RateLimitPluginOptions } from "./plugins/rate-limit.js";
 import { registerRequestContext } from "./plugins/request-context.js";
 import {
@@ -155,7 +156,14 @@ export function buildApp(options: BuildAppOptions = {}) {
       : process.env["NODE_ENV"] !== "test";
 
   if (enableRateLimit) {
-    const rateLimitOpts = typeof options.rateLimit === "object" ? options.rateLimit : {};
+    const configuredRateLimit = typeof options.rateLimit === "object" ? options.rateLimit : {};
+    const inheritedRedis = options.container?.redis;
+    const rateLimitOpts: RateLimitPluginOptions = {
+      ...configuredRateLimit,
+      ...(configuredRateLimit.redisClient === undefined && inheritedRedis !== undefined
+        ? { redisClient: inheritedRedis }
+        : {}),
+    };
     registerRateLimit(app, rateLimitOpts);
   }
 
@@ -181,6 +189,9 @@ export function buildApp(options: BuildAppOptions = {}) {
     options.container?.observability?.metricsRecorder ??
     (isTest ? new NoopMetricsRecorder() : new PrometheusMetricsRecorder());
   registerHttpMetrics(app, { recorder: metricsRecorder });
+
+  // OpenAPI 3.1 route capture and `/openapi.json` endpoint
+  registerOpenApi(app);
 
   // Health-check registry orchestrating liveness (/health/live, /health) and readiness (/health/ready) probes
   const healthCheckRegistry =

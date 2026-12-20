@@ -169,4 +169,24 @@ describe("evaluateRule", () => {
 
     expect(evaluateRule(rule, context)).toBe(true);
   });
+
+  it("evaluates conditions on nested (3+ segment) attribute paths", () => {
+    const context = AttributeContext.create({
+      resource: { owner: { department: "engineering" } },
+      subject: { organization: { tier: "enterprise" } },
+    });
+
+    const permitRule = Rule.create({
+      effect: "PERMIT",
+      condition: Condition.and([
+        Condition.comparison("resource.owner.department", "eq", "engineering"),
+        Condition.comparison("subject.organization.tier", "eq", "enterprise"),
+      ]),
+    });
+
+    expect(evaluateRule(permitRule, context)).toBe(true);
+    expect(
+      evaluateCondition(Condition.comparison("resource.owner.department", "eq", "sales"), context),
+    ).toBe(false);
+  });
 });

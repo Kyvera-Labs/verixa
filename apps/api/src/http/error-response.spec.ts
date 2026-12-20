@@ -112,6 +112,17 @@ describe("API error contract", () => {
     expect(typeof body.error.requestId).toBe("string");
   });
 
+  it("parses a rate-limit reset timestamp without using a polynomial regular expression", async () => {
+    const app = makeApp();
+    app.get("/limited", () => {
+      throw new Error("Rate limit exceeded. Resets at 2030-01-01T00:00:00.000Z");
+    });
+
+    const response = await app.inject({ method: "GET", url: "/limited" });
+    expect(response.statusCode).toBe(429);
+    expect(response.headers["x-ratelimit-reset"]).toBe("1893456000");
+  });
+
   it("publishes the stable code registry through a reusable response schema", () => {
     expect(errorResponseSchema.$id).toBe("ErrorResponse");
     expect(errorResponseSchema.properties.error.properties.code.enum).toEqual(

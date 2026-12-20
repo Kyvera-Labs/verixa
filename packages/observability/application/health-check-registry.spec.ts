@@ -4,6 +4,7 @@ import {
   createPostgresHealthCheck,
   createRedisHealthCheck,
   HealthCheckRegistry,
+  poolUtilizationPercent,
 } from "./health-check-registry.js";
 
 describe("HealthCheckRegistry", () => {
@@ -160,5 +161,65 @@ describe("HealthCheckRegistry", () => {
     const redisCheck = createRedisHealthCheck(brokenRedis);
 
     await expect(redisCheck.check()).rejects.toThrow("Unexpected Redis ping response");
+  });
+
+  it("computes pool utilization from active connections, not total opened connections", () => {
+    expect(
+      poolUtilizationPercent({ totalCount: 10, idleCount: 8, waitingCount: 0, maxCount: 10 }),
+    ).toBe(20);
+    expect(
+      poolUtilizationPercent({ totalCount: 10, idleCount: 0, waitingCount: 2, maxCount: 10 }),
+    ).toBe(100);
+    expect(
+      poolUtilizationPercent({ totalCount: 0, idleCount: 0, waitingCount: 0, maxCount: 0 }),
+    ).toBe(0);
+  });
+
+  it("keeps postgres ready at the threshold and fails over it without querying a saturated pool", async () => {
+    let queryCount = 0;
+    const fakePrisma = {
+      $queryRaw: () => {
+        queryCount += 1;
+        return Promise.resolve();
+      },
+    };
+
+    const atThreshold = createPostgresHealthCheck(fakePrisma, {
+      poolStats: () => ({ totalCount: 10, idleCount: 2, waitingCount: 0, maxCount: 10 }),
+      poolUtilizationThresholdPercent: 80,
+    });
+    await expect(atThreshold.check()).resolves.toBeUndefined();
+    expect(queryCount).toBe(1);
+
+    const overThreshold = createPostgresHealthCheck(fakePrisma, {
+      poolStats: () => ({ totalCount: 10, idleCount: 1, waitingCount: 3, maxCount: 10 }),
+      poolUtilizationThresholdPercent: 80,
+    });
+    await expect(overThreshold.check()).rejects.toThrow(
+      "Postgres pool utilization 90% (9/10 active, 3 waiting) exceeds the 80% readiness threshold",
+    );
+    expect(queryCount).toBe(1);
+  });
+
+  it("marks readiness unhealthy while draining without running dependency checks", async () => {
+    let checkRan = false;
+    const registry = new HealthCheckRegistry();
+    registry.register({
+      name: "postgres",
+      check: () => {
+        checkRan = true;
+        return Promise.resolve();
+      },
+    });
+
+    expect(registry.isDraining()).toBe(false);
+    registry.beginDraining();
+    expect(registry.isDraining()).toBe(true);
+
+    const result = await registry.check();
+    expect(result.status).toBe("unhealthy");
+    expect(result.dependencies["draining"]?.status).toBe("down");
+    expect(result.dependencies["draining"]?.error).toContain("draining");
+    expect(checkRan).toBe(false);
   });
 });

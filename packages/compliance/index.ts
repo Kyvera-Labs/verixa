@@ -26,3 +26,10 @@ export {
   DataSubjectResolutionError,
   DataSubjectResolver,
 } from "./application/data-subject-resolver.js";
+export type {
+  ErasureEligibilityDecision,
+  ErasureEligibilityStatus,
+  ErasureExecutionResult,
+  ErasureRequestSnapshot,
+  ErasureWorkflowUseCases,
+} from "./application/erasure-workflow.js";

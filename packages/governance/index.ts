@@ -112,3 +112,25 @@ export type {
   GovernancePolicy,
   TranslatedPolicy,
 } from "./application/policy-to-abac-translator.js";
+
+export {
+  POLICY_TEMPLATES,
+  getPolicyTemplate,
+  instantiatePolicyTemplate,
+  listPolicyTemplates,
+  type PolicyTemplate,
+} from "./domain/policy-templates.js";
+export {
+  POLICY_TEMPLATE_PERMISSIONS,
+  registerPolicyTemplateRoutes,
+  type PolicyTemplateRouteDependencies,
+} from "./interface/http/policy-template-routes.js";
+export type {
+  SubjectDataSource,
+  SubjectRequestAuditLog,
+} from "./application/ports/subject-data-source.js";
+export {
+  ComplianceExportService,
+  type ErasureOutcome,
+  type SubjectExport,
+} from "./application/use-cases/export-subject-data.js";

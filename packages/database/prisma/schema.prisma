@@ -112,6 +112,7 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
   mfaMethods              MfaMethod[]
+  webauthnCredentials     WebAuthnCredential[]
   roleAssignments         UserRoleAssignment[]
   verificationRequests    VerificationRequest[]    @relation("VerificationRequestSubject")
   sessions                Session[]
@@ -201,6 +202,7 @@ model Organization {
   invitations          Invitation[]
   verificationRequests VerificationRequest[]    @relation("VerificationRequestOrganization")
 
+  @@index([status, createdAt(sort: Desc)])
   @@map("organizations")
 }
 
@@ -286,9 +288,9 @@ model Invitation {
   invitedByUser User         @relation("InvitationInviter", fields: [invitedByUserId], references: [id], onDelete: Restrict)
 
   /// Supports the expiry sweep ("which pending invitations have lapsed") and
-  /// the per-organization listing, without a sequential scan in either case.
+  /// `findPendingByOrganization` (`organization_id`, `status`, `expires_at > now`).
   @@index([expiresAt])
-  @@index([organizationId, status])
+  @@index([organizationId, status, expiresAt])
   @@map("invitations")
 }
 
@@ -377,9 +379,9 @@ model EmailVerificationToken {
   /// account that no longer exists.
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  /// Supports "the outstanding tokens for this user", which both the reissue
-  /// path and the Phase 24 retention sweep need.
-  @@index([userId])
+  /// Supports "the outstanding unconsumed tokens for this user", which both
+  /// `invalidateForUser` (`user_id`, `consumed_at IS NULL`) and retention sweeps need.
+  @@index([userId, consumedAt])
   /// Supports the expiry sweep.
   @@index([expiresAt])
   @@map("email_verification_tokens")
@@ -403,7 +405,7 @@ model PasswordResetToken {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
+  @@index([userId, consumedAt])
   @@index([expiresAt])
   @@map("password_reset_tokens")
 }
@@ -664,14 +666,44 @@ model MfaMethod {
 
   lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
 
+  failedAttempts Int       @default(0) @map("failed_attempts")
+  lockedUntil    DateTime? @map("locked_until") @db.Timestamptz(3)
+  lastUsedStep   Int?      @map("last_used_step")
+
   createdAt DateTime @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  webauthnCredential WebAuthnCredential?
 
   @@index([userId])
   @@index([userId, status])
   @@map("mfa_methods")
+}
+
+/// WebAuthn / passkey credential bound to an `MfaMethod` and `User` (Issue 562).
+model WebAuthnCredential {
+  id String @id @db.Uuid
+
+  userId      String @map("user_id") @db.Uuid
+  mfaMethodId String @unique @map("mfa_method_id") @db.Uuid
+
+  credentialId    String   @unique @map("credential_id")
+  publicKey       String   @map("public_key")
+  signCounter     Int      @default(0) @map("sign_counter")
+  transports      String[]
+  attestationType String   @map("attestation_type")
+  aaguid          String?
+  deviceName      String?  @map("device_name")
+
+  createdAt  DateTime  @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mfaMethod MfaMethod @relation(fields: [mfaMethodId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("webauthn_credentials")
 }
 
 /// A logged-in session for a user (Issue 096). Maps to the `Session` entity in
@@ -707,9 +739,10 @@ model Session {
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   refreshTokens RefreshToken[]
 
-  /// Supports "this user's active sessions" (Issue 095's `ListActiveSessions`)
-  /// and `LogoutEverywhere`'s bulk revoke.
-  @@index([userId])
+  /// Composite `(user_id, revoked_at)` supports both "this user's active sessions"
+  /// (`revoked_at IS NULL`) and `LogoutEverywhere` (`user_id = $1`) via prefix scan,
+  /// replacing the single-column `user_id` index without extra write amplification.
+  @@index([userId, revokedAt])
   /// Supports an expiry sweep, the same shape as the token tables above.
   @@index([expiresAt])
   @@map("sessions")
@@ -846,4 +879,19 @@ model VerificationRequest {
   /// "Does this reviewer hold an active claim?" — the one-at-a-time check.
   @@index([assignedReviewerId, claimExpiresAt])
   @@map("verification_requests")
+}
+
+/// User-level notification channel preferences (#214).
+/// Absent rows resolve to per-category defaults in the notifications domain.
+model NotificationPreference {
+  id        String   @id @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  category  String
+  channel   String
+  enabled   Boolean
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([userId, category, channel])
+  @@index([userId])
+  @@map("notification_preferences")
 }

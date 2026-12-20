@@ -134,6 +134,12 @@ export {
   type VerifyAuditChainError,
   type VerifyAuditChainResult,
 } from "./application/use-cases/verify-audit-chain.js";
+export {
+  ErasureAuditEmitter,
+  type ErasureAuditInput,
+  type ErasureEligibilityDecision,
+  type ErasureTombstone,
+} from "./application/erasure-audit-emitter.js";
 
 // Application: subscribers
 export { AuditEventSubscriber } from "./application/subscribers/audit-event-subscriber.js";

@@ -36,3 +36,38 @@ export {
   type ListUsersOptions,
   type SdkUser,
 } from "./src/resources/identity.js";
+
+export {
+  convertOpenApiToPostman,
+  createPostmanEnvironment,
+  type OpenApiDocument,
+  type OpenApiOperation,
+  type OpenApiParameter,
+  type PostmanCollection,
+  type PostmanEnvironment,
+} from "./src/postman.js";
+export {
+  AuthError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  RateLimitError,
+  ServerError,
+  ValidationError,
+  VerixaApiError,
+  errorFromResponse,
+  parseRetryAfter,
+  type ProblemDetails,
+} from "./src/errors.js";
+export { RetryPolicy, withRetry, type RetryPolicyOptions } from "./src/retry-policy.js";
+export {
+  FetchTransport,
+  sendWithInterceptors,
+  type Interceptors,
+  type RequestInterceptor,
+  type ResponseInterceptor,
+  type Transport,
+  type TransportRequest,
+  type TransportResponse,
+} from "./src/transport.js";
+export type { RequestOptions } from "./src/client.js";

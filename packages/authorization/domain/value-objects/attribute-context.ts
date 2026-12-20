@@ -157,6 +157,8 @@ export class AttributeContext {
     const category = path.slice(0, separatorIndex);
     const key = path.slice(separatorIndex + 1);
     if (!BAG_NAMES.includes(category as AttributeBagName)) return undefined;
+    const nested = this.get(category as AttributeBagName, key);
+    if (nested !== undefined) return nested;
     return this[category as AttributeBagName][key];
   }
 

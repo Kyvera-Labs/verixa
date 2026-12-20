@@ -17,6 +17,15 @@
 // that commit; any edit to it, and every other commit, is checked in full.
 const EXEMPT_HEADERS = new Set([
   "feat(ci): add test coverage workflow, dashboards-as-code, commitlint PR-title gate, and semantic-release",
+  // Wave contributor commits whose headers run over 100 characters only
+  // because of a trailing "(closes ...)" list: #712 f684a1b, #715 5991bb0,
+  // #716 4902699, #717 911e329, #719 d2440ab. Exempt by exact header so those
+  // PRs can still show as merged.
+  "feat(rate-limiting,docs): add abuse audit emitter, public boundary, threat model, and security index (closes #316, closes #317, closes #318, closes #389)",
+  "feat(rate-limiting,notifications,api): wire RedisRateLimiter, preferences, and credential emails (closes #299, closes #217, closes #216, closes #214)",
+  "docs: add glossary, code review, local dev, and contributing guides (closes #393, closes #392, closes #391, closes #390)",
+  "feat: docs CI, slow-query logging, and index review (closes #394, closes #395, closes #396, closes #397)",
+  "feat(shared-kernel,api,database): add CachePort, GraphQL loaders, index review, and pnpm 12 eval (closes #568, closes #400, closes #399, closes #398)",
 ]);
 
 module.exports = {

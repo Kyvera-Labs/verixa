@@ -99,3 +99,34 @@ sortParams({ field: "createdAt", direction: "desc" }, { field: "sort", direction
 No current REST endpoint documents sort parameters, so no resource calls this
 helper yet. Global `sortBy`/`sortOrder` constants were rejected: strict query
 validation would reject them on endpoints that do not support sorting.
+
+## Client core, errors, and retries
+
+`VerixaClient` takes a `baseUrl`, optional headers, a custom `fetch` or a
+whole custom `transport`, and request/response `interceptors` (requests run
+in registration order, responses in reverse). The package builds to both ESM
+(`dist/index.js`) and CJS (`dist/cjs/index.js`).
+
+Failures throw typed errors parsed from the problem-details envelope —
+`ValidationError`, `AuthError`, `ForbiddenError`, `NotFoundError`,
+`ConflictError`, `RateLimitError`, `ServerError` — so consumers branch on the
+class instead of parsing status codes:
+
+```ts
+import { RateLimitError } from "@verixa/sdk";
+
+try {
+  await client.get("/v1/audit");
+} catch (error) {
+  if (error instanceof RateLimitError) {
+    console.log(`retry after ${error.retryAfterSeconds ?? "?"}s`);
+  }
+}
+```
+
+Retries are method-aware: only idempotent requests (safe methods, or any
+method with an `idempotencyKey`) are retried, only on rate-limit/server
+errors, with exponential backoff that honors `Retry-After`. A bare POST is
+never auto-retried — blind retries of non-idempotent operations can duplicate
+side effects. Configure via `retry: { maxRetries, baseDelayMs, maxDelayMs }`
+or disable with `retry: false`.

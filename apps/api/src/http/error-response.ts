@@ -115,9 +115,10 @@ export function handleRateLimitExceeded(reply: FastifyReply, error: unknown): vo
   let resetAt = err.resetAt;
   if (!resetAt || Number.isNaN(resetAt)) {
     const msg = typeof err.message === "string" ? err.message : "";
-    const match = /Resets at (.*)$/.exec(msg);
-    if (match && match[1]) {
-      const parsed = Date.parse(match[1]);
+    const prefix = "Resets at ";
+    const prefixIndex = msg.indexOf(prefix);
+    if (prefixIndex !== -1) {
+      const parsed = Date.parse(msg.slice(prefixIndex + prefix.length));
       if (!Number.isNaN(parsed)) {
         resetAt = parsed;
       }

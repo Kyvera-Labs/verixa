@@ -334,3 +334,12 @@ Emitting `X-RateLimit-*` and `Retry-After` establishes a clear contract:
 
 - **Accepted**: Omit `Retry-After` on successful responses (`200 OK`).
 - **Rejected Alternative**: Emitting `Retry-After: 0` on 200 responses. Some HTTP proxies misinterpret `Retry-After` on non-429/503 responses as an indicator of service degradation or cache invalidation. `Retry-After` is strictly reserved for throttle and back-off responses.
+
+---
+
+## `RedisRateLimiter` Adapter (Issue 299)
+
+`RedisRateLimiter` in `@verixa/rate-limiting` (`packages/rate-limiting/infrastructure/redis-rate-limiter.ts`) implements the shared-kernel `RateLimiter` port (`check`, `consume`, `reset`) backed by `RedisBucketStore`.
+
+- Uses Lua-backed atomic token bucket evaluation (`CONSUME_BUCKET_LUA`) keyed by `namespace:identifier` so namespaces remain isolated.
+- Maps bucket consumption results to `RateLimitResult` (`allowed`, `remaining`, `resetAt`, `retryAfterMs`) and throws `RateLimitExceededError` when `consume` exhausts capacity.

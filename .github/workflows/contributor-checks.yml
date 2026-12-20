@@ -21,11 +21,12 @@ name: Contributor checks
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  merge_group:
 
 # A new push supersedes the previous run. Contributors iterate, and queueing
 # five runs of the same checks helps nobody.
 concurrency:
-  group: contributor-${{ github.event.pull_request.number }}
+  group: contributor-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -39,6 +40,7 @@ jobs:
   # ---------------------------------------------------------------------------
   architecture:
     name: Architecture boundaries
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       # Full history: the adapter check below diffs against the base branch,
@@ -49,7 +51,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies
@@ -115,6 +117,7 @@ jobs:
   # ---------------------------------------------------------------------------
   secrets:
     name: No secrets committed
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -150,6 +153,7 @@ jobs:
   # ---------------------------------------------------------------------------
   reviewability:
     name: Pull request shape
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -280,6 +284,7 @@ jobs:
   # ---------------------------------------------------------------------------
   test-coverage:
     name: New code has tests
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -324,6 +329,7 @@ jobs:
   # ---------------------------------------------------------------------------
   dependencies:
     name: Dependency review
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -345,7 +351,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.lock.outputs.changed == 'true'
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Audit for known vulnerabilities

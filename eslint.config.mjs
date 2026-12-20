@@ -46,12 +46,6 @@ export default tseslint.config(
       // workspace tsconfig, so project-service linting has no project to use.
       "infra/docker/scripts/**/*.mjs",
       "tests/**/*.mjs",
-      // Not built: written against a `webauthn_credentials` table that was
-      // never migrated. See the header comment on
-      // prisma-webauthn-credential-repository.ts.
-      "packages/mfa/infrastructure/persistence/prisma-webauthn-credential-repository.ts",
-      "packages/mfa/infrastructure/persistence/prisma-webauthn-credential-repository.spec.ts",
-      "packages/mfa/infrastructure/persistence/webauthn-credential-mapper.ts",
       // Deliberately vulnerable snippets for the security lint rules (Issue
       // 208). They exist to be *caught* by the fixture tests, so linting them
       // as repository code would make `pnpm lint` fail on purpose-built
@@ -144,9 +138,10 @@ export default tseslint.config(
                 "@verixa/verification/*",
                 "@verixa/observability/*",
                 "@verixa/compliance/*",
+                "@verixa/rate-limiting/*",
               ],
               message:
-                "Import from the package root (`@verixa/identity`, `@verixa/credentials`, `@verixa/mfa`, `@verixa/sessions`, `@verixa/audit`, `@verixa/authorization`, `@verixa/verification`, `@verixa/observability`, `@verixa/compliance`), not a deep path — a context's domain/application internals are not part of its public API. See docs/guides/domain-modeling.md.",
+                "Import from the package root (`@verixa/identity`, `@verixa/credentials`, `@verixa/mfa`, `@verixa/sessions`, `@verixa/audit`, `@verixa/authorization`, `@verixa/verification`, `@verixa/observability`, `@verixa/compliance`, `@verixa/rate-limiting`), not a deep path — a context's domain/application internals are not part of its public API. See docs/guides/domain-modeling.md.",
             },
             TESTING_KIT_BOUNDARY,
           ],

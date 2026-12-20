@@ -35,7 +35,7 @@ jobs:
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
         with:
-          node-version: "22"
+          node-version: "24"
 
       # Register GitHub Actions problem matchers so ESLint and TypeScript
       # diagnostics appear as inline annotations on pull request diffs.

@@ -152,8 +152,8 @@ export function productionTopologyErrors(config) {
   }
 
   const api = services.api;
-  if (api.image === "node:22-alpine") {
-    errors.push("api still uses the development node:22-alpine image");
+  if (api.image === "node:24-alpine") {
+    errors.push("api still uses the development node:24-alpine image");
   }
   if ((api.ports ?? []).length > 0) errors.push("api publishes a host port");
   if (api.working_dir === "/repo") errors.push("api still uses the development working directory");

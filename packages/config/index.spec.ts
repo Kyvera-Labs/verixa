@@ -26,6 +26,8 @@ describe("loadConfig", () => {
       DATABASE_URL: "postgres://user:pass@db.example.com:5432/verixa",
       DATABASE_POOL_SIZE: 10,
       DATABASE_POOL_TIMEOUT_SECONDS: 10,
+      HEALTH_DB_POOL_UTILIZATION_THRESHOLD: 80,
+      SLOW_QUERY_THRESHOLD_MS: 100,
       REDIS_URL: "redis://redis.example.com:6379",
       SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
       SESSION_MAX_CONCURRENT_SESSIONS: 0,
@@ -70,6 +72,8 @@ describe("loadConfig", () => {
       DATABASE_URL: "postgres://verixa:verixa@localhost:5432/verixa",
       DATABASE_POOL_SIZE: 10,
       DATABASE_POOL_TIMEOUT_SECONDS: 10,
+      HEALTH_DB_POOL_UTILIZATION_THRESHOLD: 80,
+      SLOW_QUERY_THRESHOLD_MS: 100,
       REDIS_URL: "redis://localhost:6379",
       SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
       SESSION_MAX_CONCURRENT_SESSIONS: 0,
@@ -89,6 +93,21 @@ describe("loadConfig", () => {
       OTEL_EXPORTER_OTLP_HEADERS: {},
       OTEL_TRACES_SAMPLER_RATE: 1,
     });
+  });
+
+  it("coerces SLOW_QUERY_THRESHOLD_MS and rejects negative values", () => {
+    const config = loadConfig({
+      SLOW_QUERY_THRESHOLD_MS: "250",
+      SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
+    });
+    expect(config.SLOW_QUERY_THRESHOLD_MS).toBe(250);
+
+    expect(() =>
+      loadConfig({
+        SLOW_QUERY_THRESHOLD_MS: "-1",
+        SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
+      }),
+    ).toThrow(/SLOW_QUERY_THRESHOLD_MS/);
   });
 
   describe("OpenTelemetry OTLP exporter & sampling configuration", () => {
@@ -232,11 +251,13 @@ describe("loadConfig", () => {
   it("coerces pool settings from strings and applies defaults", () => {
     const config = loadConfig({
       DATABASE_POOL_SIZE: "25",
+      HEALTH_DB_POOL_UTILIZATION_THRESHOLD: "90",
       SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
     });
 
     expect(config.DATABASE_POOL_SIZE).toBe(25);
     expect(config.DATABASE_POOL_TIMEOUT_SECONDS).toBe(10);
+    expect(config.HEALTH_DB_POOL_UTILIZATION_THRESHOLD).toBe(90);
   });
 
   it("accepts a configured shutdown timeout and drain delay", () => {
@@ -271,6 +292,36 @@ describe("loadConfig", () => {
   it("rejects a non-positive pool size", () => {
     expect(() =>
       loadConfig({ DATABASE_POOL_SIZE: "0", SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET }),
+    ).toThrowError(ConfigError);
+  });
+
+  it("accepts a readiness pool utilization threshold at the percentage bounds", () => {
+    expect(
+      loadConfig({
+        HEALTH_DB_POOL_UTILIZATION_THRESHOLD: "1",
+        SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
+      }).HEALTH_DB_POOL_UTILIZATION_THRESHOLD,
+    ).toBe(1);
+    expect(
+      loadConfig({
+        HEALTH_DB_POOL_UTILIZATION_THRESHOLD: "100",
+        SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
+      }).HEALTH_DB_POOL_UTILIZATION_THRESHOLD,
+    ).toBe(100);
+  });
+
+  it("rejects a readiness pool utilization threshold outside 1-100", () => {
+    expect(() =>
+      loadConfig({
+        HEALTH_DB_POOL_UTILIZATION_THRESHOLD: "0",
+        SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
+      }),
+    ).toThrowError(ConfigError);
+    expect(() =>
+      loadConfig({
+        HEALTH_DB_POOL_UTILIZATION_THRESHOLD: "101",
+        SESSION_ACCESS_TOKEN_SECRET: VALID_SESSION_SECRET,
+      }),
     ).toThrowError(ConfigError);
   });
 

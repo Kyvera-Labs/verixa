@@ -63,6 +63,12 @@
           },
           {
             "context": "commitlint"
+          },
+          {
+            "context": "Analyze (javascript-typescript)"
+          },
+          {
+            "context": "Analyze (actions)"
           }
         ]
       }

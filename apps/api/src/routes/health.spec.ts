@@ -1,4 +1,8 @@
-import { HealthCheckRegistry } from "@verixa/observability";
+import {
+  createPostgresHealthCheck,
+  createRedisHealthCheck,
+  HealthCheckRegistry,
+} from "@verixa/observability";
 import Fastify from "fastify";
 import { describe, expect, it, vi } from "vitest";
 
@@ -160,6 +164,84 @@ describe("Health routes (/health/live, /health, /health/ready)", () => {
     expect(body.status).toBe("unhealthy");
     expect(body.dependencies["hanging-db"]?.status).toBe("down");
     expect(body.dependencies["hanging-db"]?.error).toContain("timed out after 50ms");
+
+    await app.close();
+  });
+
+  it("flips readiness on pool exhaustion while liveness and legacy health stay 200", async () => {
+    const app = Fastify();
+    const registry = new HealthCheckRegistry();
+    registry.register(
+      createPostgresHealthCheck(
+        { $queryRaw: () => Promise.resolve() },
+        {
+          poolStats: () => ({ totalCount: 10, idleCount: 1, waitingCount: 2, maxCount: 10 }),
+          poolUtilizationThresholdPercent: 80,
+        },
+      ),
+    );
+    registry.register(createRedisHealthCheck({ ping: () => Promise.resolve("PONG") }));
+
+    registerHealthRoutes(app, { healthCheckRegistry: registry });
+    await app.ready();
+
+    const ready = await app.inject({ method: "GET", url: "/health/ready" });
+    expect(ready.statusCode).toBe(503);
+    const body = ready.json<HealthCheckReport>();
+    expect(body.status).toBe("unhealthy");
+    expect(body.dependencies["postgres"]?.status).toBe("down");
+    expect(body.dependencies["postgres"]?.error).toContain("pool utilization 90%");
+
+    const live = await app.inject({ method: "GET", url: "/health/live" });
+    expect(live.statusCode).toBe(200);
+    expect(live.json()).toEqual({ status: "ok" });
+
+    const legacy = await app.inject({ method: "GET", url: "/health" });
+    expect(legacy.statusCode).toBe(200);
+    expect(legacy.json()).toEqual({ status: "ok" });
+
+    await app.close();
+  });
+
+  it("flips readiness when Redis is unreachable without affecting liveness", async () => {
+    const app = Fastify();
+    const registry = new HealthCheckRegistry();
+    registry.register(createPostgresHealthCheck({ $queryRaw: () => Promise.resolve() }));
+    registry.register(
+      createRedisHealthCheck({ ping: () => Promise.reject(new Error("ECONNREFUSED 6379")) }),
+    );
+
+    registerHealthRoutes(app, { healthCheckRegistry: registry });
+    await app.ready();
+
+    const ready = await app.inject({ method: "GET", url: "/health/ready" });
+    expect(ready.statusCode).toBe(503);
+    expect(ready.json<HealthCheckReport>().dependencies["redis"]?.status).toBe("down");
+
+    const live = await app.inject({ method: "GET", url: "/health/live" });
+    expect(live.statusCode).toBe(200);
+    const legacy = await app.inject({ method: "GET", url: "/health" });
+    expect(legacy.statusCode).toBe(200);
+
+    await app.close();
+  });
+
+  it("returns 503 from readiness while draining but keeps liveness and legacy health at 200", async () => {
+    const app = Fastify();
+    const registry = new HealthCheckRegistry();
+    registry.register(createPostgresHealthCheck({ $queryRaw: () => Promise.resolve() }));
+
+    registerHealthRoutes(app, { healthCheckRegistry: registry });
+    await app.ready();
+
+    expect((await app.inject({ method: "GET", url: "/health/ready" })).statusCode).toBe(200);
+    registry.beginDraining();
+
+    const ready = await app.inject({ method: "GET", url: "/health/ready" });
+    expect(ready.statusCode).toBe(503);
+    expect(ready.json<HealthCheckReport>().dependencies["draining"]?.status).toBe("down");
+    expect((await app.inject({ method: "GET", url: "/health/live" })).statusCode).toBe(200);
+    expect((await app.inject({ method: "GET", url: "/health" })).statusCode).toBe(200);
 
     await app.close();
   });

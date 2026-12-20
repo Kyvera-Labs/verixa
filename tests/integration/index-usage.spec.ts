@@ -244,6 +244,38 @@ describe.skipIf(!available)("index usage (Issue 055)", () => {
     expectIndexed(plan, "organization_memberships");
   });
 
+  it("finds pending, unexpired invitations for an organization via the composite index", async () => {
+    const plan = await explain(
+      "EXPLAIN SELECT * FROM invitations WHERE organization_id = $1::uuid AND status = 'pending' AND expires_at > $2::timestamptz LIMIT 50",
+      ORG_ID,
+      new Date(),
+    );
+
+    expectIndexed(plan, "invitations");
+  });
+
+  it("lists active organizations ordered by created_at via the status+created_at index", async () => {
+    const plan = await explain(
+      "EXPLAIN SELECT * FROM organizations WHERE status = 'active' ORDER BY created_at DESC LIMIT 50",
+    );
+
+    expectIndexed(plan, "organizations");
+  });
+
+  it("finds unconsumed verification and reset tokens for a user via (user_id, consumed_at)", async () => {
+    const verificationPlan = await explain(
+      "EXPLAIN SELECT * FROM email_verification_tokens WHERE user_id = $1::uuid AND consumed_at IS NULL",
+      OWNER_ID,
+    );
+    expectIndexed(verificationPlan, "email_verification_tokens");
+
+    const resetPlan = await explain(
+      "EXPLAIN SELECT * FROM password_reset_tokens WHERE user_id = $1::uuid AND consumed_at IS NULL",
+      OWNER_ID,
+    );
+    expectIndexed(resetPlan, "password_reset_tokens");
+  });
+
   it("correctly chooses a sequential scan for an unselective query", async () => {
     // The other half of the discipline. Reading most of the table through an
     // index would be slower than reading it straight through, and Postgres

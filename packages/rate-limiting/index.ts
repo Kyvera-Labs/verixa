@@ -54,6 +54,13 @@ export {
   CONSUME_BUCKET_LUA,
 } from "./infrastructure/redis-bucket-store.js";
 
+export {
+  RedisRateLimiter,
+  DEFAULT_REDIS_RATE_LIMIT_POLICIES,
+  type RateLimitActionPolicy,
+  type RedisRateLimiterOptions,
+} from "./infrastructure/redis-rate-limiter.js";
+
 // Application Policy
 export {
   routePolicyConfigSchema,
@@ -122,3 +129,15 @@ export {
   type CompositeRateLimitResult,
   type RateLimitDenialReason,
 } from "./application/strategies/composite-strategy.js";
+
+// Application Abuse Audit Integration
+export {
+  AbuseAuditEmitter,
+  type AbuseAuditAction,
+  type AbuseAuditEvent,
+  type AbuseAuditRecordCommand,
+  type AbuseAuditRecorderPort,
+  type AnomalyFlaggedEvent,
+  type CaptchaChallengeIssuedEvent,
+  type RateLimitExceededEvent,
+} from "./application/abuse-audit-emitter.js";

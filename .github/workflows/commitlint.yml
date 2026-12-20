@@ -18,6 +18,7 @@ on:
     # Re-run when the PR title is edited so contributors get immediate feedback
     # without needing to push an empty commit.
     types: [opened, edited, synchronize, reopened]
+  merge_group:
 
 # Read-only token. The action reads the pull request's commits to lint their
 # messages and writes nothing.
@@ -28,6 +29,7 @@ permissions:
 jobs:
   pr-title:
     name: Validate PR title (Conventional Commits)
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,7 +38,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies
@@ -59,6 +61,7 @@ jobs:
   # main, and renaming it would leave every pull request waiting forever.
   commitlint:
     name: commitlint
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

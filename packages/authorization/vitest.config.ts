@@ -22,8 +22,8 @@ export default mergeConfig(
           "**/infrastructure/seed/**",
         ],
         thresholds: {
-          statements: 88,
-          lines: 88,
+          statements: 90,
+          lines: 90,
           functions: 90,
           // Vitest 5 maps V8 coverage through the AST, which counts branches more
           // strictly: the same tests read 83.7% here instead of ~90% under vitest 3.

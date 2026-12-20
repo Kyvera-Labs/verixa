@@ -3,8 +3,8 @@
 How to add a page to the documentation site, and the handful of ways
 Markdown that looks fine on GitHub can break the site build.
 
-Configuration: `docs/.vitepress/config.ts`. The CI job is `docs` in
-`.github/workflows/ci.yml`.
+Configuration: `docs/.vitepress/config.ts`. The CI gates are `docs` in
+`.github/workflows/ci.yml` and the dedicated `.github/workflows/docs.yml` workflow.
 
 ## The rule
 
@@ -163,3 +163,27 @@ VitePress pins its own Vite major (5.x). This workspace overrides Vite to
 on Vite 6, outside what VitePress declares support for. It builds and serves
 cleanly today. A VitePress upgrade that relies on Vite 5-only behavior would
 show up as a `docs:build` failure in CI, not in production.
+
+## CI gate and link checking
+
+`.github/workflows/docs.yml` enforces two separate checks:
+
+- **Blocking PR / push gate (`docs-gate`)**: typechecks `docs/.vitepress/tsconfig.json`,
+  runs Prettier formatting checks across `docs/**/*.md` and `README.md`, runs
+  `infra/ci/check-docs-links.ts --mode=internal` (checking code-fence balance and
+  relative repository link targets), and builds the VitePress site (`pnpm docs:build`,
+  with `ignoreDeadLinks: false` and `verixa-snippet-regions`). Any failure blocks
+  merge to `main`.
+- **Scheduled external link audit (`external-links`)**: runs weekly via `schedule`
+  and `infra/ci/check-docs-links.ts --mode=external`, surfacing broken third-party
+  URLs in the job summary and a downloadable report artifact without blocking PRs.
+
+### Why external links do not block PRs
+
+The alternative was running external URL checks as a blocking step on every pull
+request. Third-party sites routinely flake, rate-limit CI runners, or experience
+transient DNS outages unrelated to the PR under review — which would block
+unrelated code changes and train contributors to re-run or bypass checks. Keeping
+internal links, snippet regions, formatting, and the VitePress build strictly
+blocking while scheduling external link audits gives fast, deterministic PR
+gates and still surfaces stale external URLs for cleanup.

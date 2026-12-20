@@ -9,13 +9,13 @@ import type {
 } from "fastify";
 import { z } from "zod";
 
+import type { Container } from "../composition-root.js";
 import { sendApiError } from "../http/error-response.js";
 import { registerZodSchema } from "../openapi/zod-registry.js";
 
 const submitVerificationZod = z
   .object({
     subjectUserId: z.string(),
-    orgId: z.string(),
     verificationType: z.string(),
   })
   .strict();
@@ -117,9 +117,33 @@ function routeSchemas<TLogger extends FastifyBaseLogger>(
   };
 }
 
-function checkReviewer(req: FastifyRequest, reply: FastifyReply): boolean {
-  const authHeader = req.headers["authorization"];
-  if (!authHeader || !authHeader.includes("reviewer")) {
+function getPrincipal(
+  req: FastifyRequest,
+  reply: FastifyReply,
+): { userId: string; orgId: string } | null {
+  const userId = req.headers["x-user-id"] as string | undefined;
+  const orgId = req.headers["x-org-id"] as string | undefined;
+  if (!userId || !orgId) {
+    sendApiError(reply, "AUTHENTICATION_FAILED", "Authentication required");
+    return null;
+  }
+  return { userId, orgId };
+}
+
+async function checkReviewer(
+  req: FastifyRequest,
+  reply: FastifyReply,
+  container: Container,
+): Promise<boolean> {
+  const principal = getPrincipal(req, reply);
+  if (!principal) return false;
+
+  const allowed = await container.authorization.hasPermission(
+    principal.userId,
+    principal.orgId,
+    "verification:review",
+  );
+  if (!allowed) {
     sendApiError(reply, "FORBIDDEN", "Reviewer role required");
     return false;
   }
@@ -139,6 +163,7 @@ export function registerVerificationRoutes<TLogger extends FastifyBaseLogger>(
     RawReplyDefaultExpression,
     TLogger
   >,
+  container: Container,
 ): void {
   const schemas = routeSchemas(fastify);
 
@@ -146,17 +171,22 @@ export function registerVerificationRoutes<TLogger extends FastifyBaseLogger>(
     "/",
     { ...schemas.submitVerification, prefixTrailingSlash: "no-slash" },
     async (req, reply) => {
+      const principal = getPrincipal(req, reply);
+      if (!principal) return;
       const body = req.body as z.infer<typeof submitVerificationZod>;
 
       return reply.status(201).send({
         requestId: "req_mock_123",
         status: "pending_evidence",
+        orgId: principal.orgId,
         ...body,
       });
     },
   );
 
   fastify.post("/:requestId/evidence", schemas.submitEvidence, async (req, reply) => {
+    const principal = getPrincipal(req, reply);
+    if (!principal) return;
     const params = req.params as z.infer<typeof requestIdZod>;
     // `@fastify/multipart` augments the request with `file()`, but the
     // plugin is not registered yet, so the method may genuinely be absent.
@@ -181,6 +211,8 @@ export function registerVerificationRoutes<TLogger extends FastifyBaseLogger>(
   });
 
   fastify.get("/:requestId", schemas.getStatus, async (req, reply) => {
+    const principal = getPrincipal(req, reply);
+    if (!principal) return;
     const params = req.params as z.infer<typeof requestIdZod>;
     return reply.send({
       requestId: params.requestId,
@@ -189,12 +221,12 @@ export function registerVerificationRoutes<TLogger extends FastifyBaseLogger>(
   });
 
   fastify.get("/review-queue", schemas.reviewQueue, async (req, reply) => {
-    if (!checkReviewer(req, reply)) return;
+    if (!(await checkReviewer(req, reply, container))) return;
     return reply.send([]);
   });
 
   fastify.post("/review-queue/claim", schemas.claimCase, async (req, reply) => {
-    if (!checkReviewer(req, reply)) return;
+    if (!(await checkReviewer(req, reply, container))) return;
     return reply.send({
       requestId: "req_claimed_123",
       status: "in_review",
@@ -202,7 +234,7 @@ export function registerVerificationRoutes<TLogger extends FastifyBaseLogger>(
   });
 
   fastify.post("/review-queue/:requestId/decision", schemas.decision, async (req, reply) => {
-    if (!checkReviewer(req, reply)) return;
+    if (!(await checkReviewer(req, reply, container))) return;
     const params = req.params as z.infer<typeof requestIdZod>;
     const body = req.body as z.infer<typeof decisionBodyZod>;
 

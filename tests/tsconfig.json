@@ -3,7 +3,19 @@
   "compilerOptions": {
     "rootDir": "..",
     "noEmit": true,
-    "allowJs": true
+    "allowJs": true,
+    "paths": {
+      "@verixa/shared-kernel": ["../packages/shared-kernel/index.ts"],
+      "@verixa/*": ["./node_modules/@verixa/*"]
+    }
   },
-  "include": ["integration/**/*", "load/**/*", "ci/**/*", "e2e/**/*", "examples/**/*"]
+  "include": [
+    "integration/**/*",
+    "load/**/*",
+    "ci/**/*",
+    "e2e/**/*",
+    "examples/**/*",
+    "../packages/dev-tooling/**/*",
+    "../examples/**/*.ts"
+  ]
 }

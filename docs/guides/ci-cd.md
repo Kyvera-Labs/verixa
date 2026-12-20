@@ -85,6 +85,16 @@ CI only protects `main` when GitHub is configured to block merges on failing che
 - **Machine-Readable GitHub Ruleset**: [`.github/branch-protection.json`](../../.github/branch-protection.json)
 - **Drift Validator**: `infra/ci/check-branch-protection.mjs` verifies that every required status check context in `.github/branch-protection.json` matches an actual job in `.github/workflows/*.yml` so a job rename can never silently orphan a merge gate.
 
+Required status checks on `main` include `ci`, `testcontainers`, `e2e`, `compose-database-roles`, `docker`, `compose-production-smoke`, `compose-backup-restore`, `workspace-coverage`, `Audit production dependencies`, `Scan the runtime image`, `commitlint`, `Analyze (javascript-typescript)`, and `Analyze (actions)`.
+
+### Handling a New CodeQL Finding on a PR
+
+`.github/workflows/codeql.yml` runs `security-extended` queries across TypeScript (`Analyze (javascript-typescript)`) and workflow files (`Analyze (actions)`). When CodeQL flags a finding on a pull request:
+
+1. **Inspect the alert**: Open the **Checks** tab (or _Security → Code scanning_) on the PR to trace the source-to-sink data flow.
+2. **Fix real vulnerabilities**: Remediate the root cause (for example, add boundary validation, sanitize untrusted inputs, or avoid interpolating untrusted PR context in workflow `run:` blocks) and push a commit to re-run CodeQL.
+3. **Dismiss false positives or test-only findings**: If the finding is a verified false positive or confined to test fixtures, ask a repository maintainer with security-triage permissions to dismiss the alert with a written reason.
+
 ## Continuous Delivery
 
 Release automation (the manual Semantic release workflow, GitHub Releases, and the tag-triggered SBOM) is documented in [`docs/guides/release-process.md`](./release-process.md).

@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   createPrismaClient,
+  createSlowQueryHandler,
+  getPostgresPoolStats,
   pgPoolConfig,
   Prisma,
   PrismaClient,
+  redactQueryParams,
+  type SlowQueryEntry,
   UserStatus,
   type UserRow,
 } from "./index.js";
@@ -148,6 +152,100 @@ describe("createPrismaClient", () => {
     // The constructor returns a proxy, so check its surface, not instanceof.
     expect(typeof client.$connect).toBe("function");
     expect(typeof client.user.findMany).toBe("function");
+
+    // Pool introspection works before the lazy connection is opened and uses
+    // the configured maximum, so readiness can report 0% without connecting.
+    expect(getPostgresPoolStats(client)).toEqual({
+      totalCount: 0,
+      idleCount: 0,
+      activeCount: 0,
+      waitingCount: 0,
+      maxCount: 2,
+    });
     await client.$disconnect();
+  });
+
+  it("returns no pool stats for a client it did not construct", () => {
+    const injected = {} as PrismaClient;
+    expect(getPostgresPoolStats(injected)).toBeUndefined();
+  });
+
+  it("builds a client with slow-query event capture enabled without connecting", async () => {
+    const captured: SlowQueryEntry[] = [];
+    const client = createPrismaClient(
+      "postgresql://verixa:verixa@127.0.0.1:1/verixa",
+      { poolSize: 2, poolTimeoutSeconds: 1 },
+      { enabled: true, thresholdMs: 100, onSlowQuery: (entry) => captured.push(entry) },
+    );
+
+    expect(typeof client.$on).toBe("function");
+    expect(captured).toHaveLength(0);
+    await client.$disconnect();
+  });
+});
+
+describe("slow-query logging (Issue #396)", () => {
+  it("logs only queries at or above the configured threshold", () => {
+    const logged: SlowQueryEntry[] = [];
+    const handler = createSlowQueryHandler({
+      thresholdMs: 100,
+      onSlowQuery: (entry) => logged.push(entry),
+    });
+
+    handler({
+      query: 'SELECT * FROM "users" WHERE "id" = $1',
+      params: '["00000000-0000-4000-9000-000000000001"]',
+      duration: 99,
+      target: "quaint::connector::metrics",
+    });
+    expect(logged).toHaveLength(0);
+
+    handler({
+      query: 'SELECT * FROM "users" WHERE "id" = $1',
+      params: '["00000000-0000-4000-9000-000000000001"]',
+      duration: 100,
+      target: "quaint::connector::metrics",
+    });
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toEqual({
+      sql: 'SELECT * FROM "users" WHERE "id" = $1',
+      params: '["00000000-0000-4000-9000-000000000001"]',
+      durationMs: 100,
+      target: "quaint::connector::metrics",
+    });
+  });
+
+  it("supports thresholdMs = 0 to capture every query", () => {
+    const logged: SlowQueryEntry[] = [];
+    const handler = createSlowQueryHandler({
+      thresholdMs: 0,
+      onSlowQuery: (entry) => logged.push(entry),
+    });
+
+    handler({
+      query: "SELECT 1",
+      params: "[]",
+      duration: 0,
+      target: "quaint",
+    });
+    expect(logged).toHaveLength(1);
+  });
+
+  it("redacts password hashes, SHA-256 token digests, JWTs, and sensitive-column params", () => {
+    const argonHash = "$argon2id$v=19$m=65536,t=3,p=4$c29tZXNhbHQ$somehashvalue";
+    const sha256Digest = "a".repeat(64);
+    const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.signaturevalue";
+
+    const byValue = redactQueryParams(
+      JSON.stringify(["user-1", argonHash, sha256Digest, jwt, 42]),
+      'SELECT * FROM "users" WHERE "id" = $1',
+    );
+    expect(JSON.parse(byValue)).toEqual(["user-1", "[REDACTED]", "[REDACTED]", "[REDACTED]", 42]);
+
+    const byColumn = redactQueryParams(
+      JSON.stringify(["raw-secret-string", 5]),
+      'UPDATE "credentials" SET "password_hash" = $1 WHERE "failed_attempts" = $2',
+    );
+    expect(JSON.parse(byColumn)).toEqual(["[REDACTED]", 5]);
   });
 });

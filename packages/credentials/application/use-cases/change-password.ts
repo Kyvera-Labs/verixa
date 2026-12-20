@@ -1,5 +1,11 @@
 import type { User } from "@verixa/identity";
-import { Result, ValidationError, type Id, type RateLimiter } from "@verixa/shared-kernel";
+import {
+  Result,
+  ValidationError,
+  type Id,
+  type RateLimiter,
+  type RateLimitKey,
+} from "@verixa/shared-kernel";
 
 import { type PasswordHistoryPolicy } from "../../domain/value-objects/password-history-policy.js";
 import { DEFAULT_PASSWORD_HISTORY_POLICY } from "../../domain/value-objects/password-history-policy.js";
@@ -34,6 +40,19 @@ export class ChangePassword {
   async execute(
     command: ChangePasswordCommand,
   ): Promise<Result<ChangePasswordResult, ValidationError>> {
+    const rateLimitKey: RateLimitKey = {
+      action: "password-reset",
+      identifier: command.userId,
+    };
+
+    const limitResult = await this.rateLimiter.check(rateLimitKey);
+    if (!limitResult.allowed) {
+      throw new Error(
+        `Rate limit exceeded for ${rateLimitKey.action} on ${rateLimitKey.identifier}. ` +
+          `Resets at ${new Date(limitResult.resetAt).toISOString()}`,
+      );
+    }
+
     // Validate the new password policy first, before any hashing or
     // database work. A rejected password should not advance the change.
     const passwordResult = RawPassword.create(command.newPassword, this.passwordPolicy);
@@ -81,6 +100,7 @@ export class ChangePassword {
     }
 
     if (outcome.kind === "wrong_current_password") {
+      await this.rateLimiter.recordFailure(rateLimitKey);
       // Wrong re-authentication is treated as authentication failure: same
       // message, same timing (password verification is expensive and took
       // time already).
@@ -114,6 +134,8 @@ export class ChangePassword {
       const rotated = credential.rotatePassword(newHash, this.passwordHistoryPolicy);
       await repositories.credentials.save(rotated);
     });
+
+    await this.rateLimiter.reset(rateLimitKey);
 
     return Result.ok({ user: outcome.user });
   }

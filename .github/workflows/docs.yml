@@ -1,0 +1,98 @@
+name: Docs CI
+
+# Dedicated docs-as-code verification gate (Issue #394 / roadmap 440).
+#
+# Why a separate workflow in addition to `ci.yml`'s `docs` job:
+# 1. Required merge gate: branch protection can require `Docs CI / Docs Build & Internal Links`
+#    independently of database-backed test jobs.
+# 2. Scheduled external link check: third-party URLs flake for reasons unrelated to a PR, so
+#    external link verification runs on a weekly schedule (`continue-on-error: true`) and uploads
+#    a report artifact instead of blocking contributor merges.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly Monday 06:00 UTC external link audit.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: docs-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  docs-gate:
+    name: Docs Build, Lint & Internal Links
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck the docs site config
+        run: pnpm exec tsc -p docs/.vitepress/tsconfig.json
+
+      - name: Check Markdown formatting
+        run: pnpm exec prettier --check "docs/**/*.md" "README.md"
+
+      - name: Check Markdown fences and internal links
+        run: pnpm exec tsx infra/ci/check-docs-links.ts --mode=internal
+
+      - name: Build the docs site
+        run: pnpm docs:build
+
+      - name: Upload the built docs site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-ci-site-${{ github.run_number }}
+          path: docs/.vitepress/dist/
+          retention-days: 14
+
+  external-links:
+    name: External Link Audit (Scheduled)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check external documentation links
+        id: external_check
+        continue-on-error: true
+        run: |
+          pnpm exec tsx infra/ci/check-docs-links.ts --mode=external --report docs-external-links-report.md
+          cat docs-external-links-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload external link report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-external-links-report-${{ github.run_number }}
+          path: docs-external-links-report.md
+          retention-days: 30

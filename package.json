@@ -5,7 +5,7 @@
   "description": "Open-source infrastructure for authentication, authorization, identity, verification, audit logging, security, and governance.",
   "license": "MIT",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=24.0.0"
   },
   "packageManager": "pnpm@11.17.0",
   "scripts": {
@@ -41,8 +41,10 @@
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
+    "postman:generate": "tsx scripts/generate-postman-collection.ts",
     "release:dry-run": "semantic-release --dry-run --no-ci",
-    "perf:budget": "tsx infra/ci/perf-budget.ts"
+    "perf:budget": "tsx infra/ci/perf-budget.ts",
+    "perf:benchmark-gate": "tsx infra/ci/compare-benchmark-baseline.ts"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
@@ -66,7 +68,7 @@
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "ajv-formats-draft2019": "^1.6.1",
-    "conventional-changelog-conventionalcommits": "^8.0.0",
+    "conventional-changelog-conventionalcommits": "^10.4.1",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-import-resolver-typescript": "^4.4.6",
@@ -75,7 +77,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
     "prettier": "^3.10.2",
-    "semantic-release": "^24.2.9",
+    "semantic-release": "^25.0.9",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",

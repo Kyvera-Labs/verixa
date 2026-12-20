@@ -197,3 +197,16 @@ unpublished snapshot therefore produces `DENY`, never `NOT_APPLICABLE`.
 
 See [Authorization](authorization.md) for how the ABAC result composes with
 RBAC.
+
+## Policy templates
+
+`POLICY_TEMPLATES` (`packages/governance/domain/policy-templates.ts`) is a
+curated catalog of built-in starting points — require MFA for admins, block
+disallowed regions, two-person role grants, deny stale sessions. Templates
+are versioned independently of org policies: instantiating one copies its
+ruleset into a fresh `draft` through `Policy.create`, so a template draft
+passes the same validation as a hand-authored policy and later template
+changes never mutate existing drafts. The catalog is listable and
+instantiable via `registerPolicyTemplateRoutes`
+(`/organizations/:orgId/policy-templates`, permission-gated like the
+compliance-case routes).

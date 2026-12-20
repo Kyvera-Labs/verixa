@@ -1,35 +1,84 @@
 # Contributing to Verixa
 
 Verixa takes contributions through GitHub issues, many of them as part of
-[Drips Waves](https://www.drips.network/). Start with
-[Working on a Drips Wave issue](#working-on-a-drips-wave-issue) below; the
-rest of this document covers the local developer workflow.
+[Drips Waves](https://www.drips.network/). This guide walks you from cloning the
+repository to opening a passing pull request, explains the monorepo and bounded
+context layout, and highlights the conventions every PR must satisfy.
 
-## Working on a Drips Wave issue
+---
 
-Every issue follows the same layout: a description and why it matters, its
-complexity, requirements and context (acceptance criteria, constraints, files
-to read first), suggested execution, the changes to implement, how to test
-and commit, and the guidelines the pull request is reviewed against.
+## 1. Monorepo Layout & Bounded-Context Shape
 
-1. **Pick an issue and ask to be assigned.** Comment on the issue and wait
-   for a maintainer to assign it to you before you start. Assignment stops
-   two people building the same thing.
-2. **Check its dependencies.** If the issue depends on work that is still
-   open, ask on the issue before starting.
-3. **Work on a branch in your fork**, using the branch name the issue
-   suggests, and keep the change to that issue's acceptance criteria.
-4. **Open the pull request with `Closes #N`** in the description, where
-   `N` is the issue number. The pull request template has a place for it.
-5. **Make every required check pass**, including the Malware scan. The
-   **Wave issue link** check confirms that the pull request closes an open
-   issue assigned to you that has a complexity label; if it fails, its
-   summary says what to fix, and editing the description re-runs it.
+Verixa is a pnpm monorepo organized around Clean Architecture / Hexagonal
+bounded contexts (see [`planning/ARCHITECTURE.md`](planning/ARCHITECTURE.md)
+section 4):
+
+```text
+verixa/
+├── apps/
+│   └── api/                 # Fastify HTTP app & composition root
+├── packages/
+│   ├── identity/            # User & organization identity (follow this as the reference layout)
+│   ├── credentials/         # Passwords, email verification, password reset
+│   ├── sessions/            # Session & token issuance/revocation
+│   ├── authorization/       # RBAC + ABAC policy engine
+│   ├── verification/        # Identity verification workflows
+│   ├── audit/               # Tamper-evident audit log
+│   ├── governance/          # Compliance cases & organizational policies
+│   ├── notifications/       # Transactional email/SMS/webhooks & preferences
+│   ├── rate-limiting/       # Token bucket, strategies, anomaly detection
+│   ├── mfa/                 # TOTP, WebAuthn, backup codes
+│   ├── database/            # Prisma schema, migrations, seed, client factory
+│   ├── shared-kernel/       # Cross-context primitives (Result, errors, ports)
+│   └── config/              # Typed environment configuration
+├── docs/                    # Architecture guides, ADRs, security docs, tutorials
+├── infra/                   # Docker & CI scripts/checks
+├── planning/                # System architecture, roadmap, and issue specs
+└── tests/                   # Cross-package integration, CI, and e2e tests
+```
+
+Each package in `packages/*` follows the same internal layering (with
+`packages/identity` as the canonical example):
+
+```text
+packages/<context>/
+├── domain/           # Entities, value objects, domain services, domain events (pure TS)
+├── application/      # Use cases and ports (interfaces)
+├── infrastructure/   # Adapters (Prisma repositories, Redis stores, HTTP senders)
+└── interface/        # Context-owned route/resolver adapters (when applicable)
+```
+
+Dependencies point **inward**: `interface → application → domain`, and
+`infrastructure → application` ports. Only `apps/api/src/composition-root.ts`
+imports concrete `Prisma*` or runtime adapters to wire the object graph.
+
+---
+
+## 2. Finding an Issue & Working on a Drips Wave Issue
+
+Open, unassigned issues live in the repository's issue tracker and are indexed
+by phase in [`planning/ROADMAP.md`](planning/ROADMAP.md). Every issue follows a
+consistent template (problem statement, why it matters, acceptance criteria,
+constraints, suggested files, and verification commands).
+
+1. **Pick an issue and ask to be assigned.** Comment on the issue and wait for a
+   maintainer to assign it to you before starting. Assignment prevents two
+   contributors from building the same thing.
+2. **Check its dependencies.** If the issue lists open dependencies, ask on the
+   issue before starting.
+3. **Work on a dedicated branch in your fork** (for example `feat/...` or
+   `fix/issue-<N>`), keeping your diff strictly scoped to that issue's
+   acceptance criteria.
+4. **Open the pull request with `Closes #N`** in plain text in the description
+   (no backticks around `Closes #N` so GitHub links and auto-closes the issue).
+5. **Make every required check pass**, including the Malware scan and the
+   **Wave issue link** check (which verifies the PR closes an open issue
+   assigned to you with a complexity label).
 
 ### Complexity and points
 
-Each issue has one `complexity` label, which sets the points earned when the
-pull request that closes it is merged:
+Each issue carries a `complexity` label setting the Drips Wave points earned on
+merge:
 
 | Label                 | Points | Meaning                                                                |
 | --------------------- | ------ | ---------------------------------------------------------------------- |
@@ -37,102 +86,108 @@ pull request that closes it is merged:
 | `complexity: medium`  | 150    | A standard feature or logic touching several parts of the codebase     |
 | `complexity: high`    | 200    | Complex engineering, such as an integration or an architectural change |
 
-If you think an issue's complexity is wrong, say so on the issue before
+If an issue's complexity label looks miscalibrated, raise it on the issue before
 starting rather than after.
+
+---
+
+## 3. End-to-End Workflow: Clone to Opened PR
+
+1. **Fork and clone** your fork:
+   ```bash
+   git clone https://github.com/<your-username>/verixa.git
+   cd verixa
+   git remote add upstream https://github.com/Kyvera-Labs/verixa.git
+   ```
+2. **Create a branch** from `upstream/main`:
+   ```bash
+   git fetch upstream
+   git checkout -b feat/<issue>-short-description upstream/main
+   ```
+3. **Install and configure local services** following the
+   [Local Development Environment Guide](docs/guides/local-development.md):
+   ```bash
+   pnpm install
+   cp .env.example .env
+   docker compose up -d postgres redis
+   pnpm db:wait && pnpm db:migrate
+   ```
+4. **Implement and test your change**, following the two mandatory PR
+   conventions in section 4 below.
+5. **Run all quality gates** before committing and pushing:
+   ```bash
+   pnpm lint && pnpm typecheck && pnpm test && pnpm format:check
+   ```
+6. **Commit using Conventional Commits**
+   ([`docs/guides/conventional-commits.md`](docs/guides/conventional-commits.md)):
+   ```bash
+   git commit -m "feat(context): concise summary (closes #<N>)"
+   ```
+7. **Push to your fork and open the PR** against `Kyvera-Labs/verixa:main`,
+   filling out [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md)
+   with `Closes #<N>` and your verification output.
+
+---
+
+## 4. Mandatory Conventions Every PR Must Satisfy
+
+Every pull request is checked against these two foundational conventions:
+
+1. **Ports-and-Adapters Cookbook (Issue 427):** Domain and application logic must
+   never import Fastify, Prisma, Redis, or external SDKs directly. Define ports in
+   `application/ports/`, implement adapters in `infrastructure/`, and wire them
+   in [`apps/api/src/composition-root.ts`](apps/api/src/composition-root.ts)
+   (see [`docs/guides/composition-root.md`](docs/guides/composition-root.md) and
+   [`docs/guides/code-style-and-review.md`](docs/guides/code-style-and-review.md)).
+2. **Coverage-Gate Convention (Issue 037):** New behavior requires tests that
+   fail without the change and must meet the workspace coverage thresholds
+   enforced in CI (see [`docs/guides/testing/coverage.md`](docs/guides/testing/coverage.md)
+   and [`docs/guides/testing/unit-test-conventions.md`](docs/guides/testing/unit-test-conventions.md)).
 
 ### How pull requests are reviewed
 
-A pull request is merged when:
+A pull request is ready to merge when:
 
 - every acceptance criterion in the issue is met;
-- every required check passes, including the Malware scan;
-- new behaviour has tests that fail without the change;
-- documentation is updated where the issue asks for it;
-- nothing outside the issue's scope is changed: unrelated refactors,
-  formatting and dependency upgrades go in their own pull requests.
+- every required CI check passes, including lint, typecheck, tests, formatting,
+  and the Malware scan;
+- new behavior has tests that fail without the change;
+- documentation is updated where the issue asks for it (explaining _why_, not
+  only _what_);
+- nothing outside the issue's scope is changed (unrelated refactors,
+  reformatting untouched files, and unrelated dependency upgrades belong in
+  separate PRs).
 
 Maintainers' own pull requests, Dependabot updates, and pull requests a
 maintainer labels `no-issue` are exempt from the issue-link rule.
 
-## Getting started
+---
 
-See the [README quickstart](README.md#quickstart) for prerequisites and the
-core `pnpm` commands (`build`, `typecheck`, `test`, `lint`, `format`).
+## 5. Editor Setup, Local Hooks, and Templates
 
-## Unit tests
+### Editor setup
 
-Follow the [unit test conventions](docs/guides/testing/unit-test-conventions.md)
-for test naming, setup, fixtures, mocks, and time-dependent behavior. Consistent
-tests are easier to review and make failures point to the behavior that broke,
-rather than to incidental implementation details.
+Opening the repo in VS Code prompts you to install the recommended extensions in
+`.vscode/extensions.json` (ESLint, Prettier, EditorConfig). `.editorconfig`
+normalizes indentation and line endings (LF) across editors so diffs stay free
+of whitespace churn.
 
-## Editor setup
+### Local git hooks
 
-Opening the repo in VS Code prompts you to install the recommended
-extensions in `.vscode/extensions.json` (ESLint, Prettier, EditorConfig).
-`.editorconfig` normalizes indentation and line endings (LF) across editors
-and operating systems — without it, a contributor on an editor that defaults
-to CRLF or tabs produces diffs that are noisy with whitespace churn on every
-line they touch, obscuring the actual change. EditorConfig fixes this at the
-source (the editor itself respects it while you type) rather than relying on
-Prettier to clean it up after the fact.
+`pnpm install` installs a Husky `pre-commit` hook that runs on every commit:
 
-## Local git hooks
+1. **lint-staged** runs `eslint --fix` and `prettier --write` on staged files.
+2. **`pnpm typecheck`** runs across the workspace because TypeScript requires
+   full-program context to catch cross-package type breaks.
 
-Running `pnpm install` sets up a `pre-commit` hook (via
-[Husky](https://typicode.github.io/husky/)) that runs automatically on every
-`git commit`:
+**Why a local hook, not just CI?** Catching lint, formatting, and type errors
+at commit time in seconds is far cheaper than discovering them minutes later in
+CI. Local hooks complement CI rather than replacing it — CI remains the
+unskippable gate.
 
-1. **[lint-staged](https://github.com/lint-staged/lint-staged)** runs ESLint
-   (with `--fix`) and Prettier against only the files you staged — not the
-   whole repo — auto-fixing what it can and re-staging the result. If an
-   issue can't be auto-fixed (e.g. a real lint error like `no-explicit-any`),
-   the commit is blocked with the error printed to your terminal.
-2. **`pnpm typecheck`** then runs across the whole workspace. This one isn't
-   scoped to staged files — TypeScript needs full-program context to type-check
-   correctly (a change in one file can break a caller in another), so there's
-   no meaningful way to "typecheck only the staged files."
+### Issue and PR templates
 
-If the hook blocks your commit, fix what it reports and commit again — it
-doesn't skip or bypass anything you'd need to fix eventually anyway.
-
-### Why a local hook, not just CI
-
-This is a **shift-left** quality gate: catching a problem at the moment you
-create it (locally, in seconds) is cheaper than catching it after a push (in
-CI, minutes later, often after you've mentally moved on) or after a review
-comment (after someone else's time is spent noticing it). The hook and CI
-intentionally run the _same_ commands (`eslint`, `prettier --check`,
-`tsc --noEmit`) — the hook is a fast local preview of what CI will enforce
-anyway, not a separate set of rules.
-
-### Tradeoffs
-
-Local hooks aren't a replacement for CI — they're a convenience layered on
-top of it:
-
-- A hook can be bypassed (`git commit --no-verify`), skipped by contributors
-  who never ran `pnpm install`, or simply not exist yet on a fresh clone
-  before the first install finishes. CI is the actual, unskippable gate;
-  Phase 19 adds a CI job that runs the same checks so nothing merges without
-  them regardless of what happened locally.
-- Hooks add friction to every commit, which is the point (catching issues
-  early) but also a real cost — keeping the hook fast (staged-files-only
-  linting, not a full test suite) matters so it doesn't get reflexively
-  bypassed out of impatience.
-
-## Commit messages
-
-See [`docs/guides/conventional-commits.md`](docs/guides/conventional-commits.md)
-— commit messages are linted locally and in CI.
-
-## Issue and PR templates
-
-Opening a PR pre-fills [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md)
-(linked issue, description, testing notes, a pre-merge checklist); opening an
-issue offers [`.github/ISSUE_TEMPLATE/bug_report.md`](.github/ISSUE_TEMPLATE/bug_report.md).
-These exist to front-load the information a maintainer needs to triage or
-review — without them, that information gets pulled out one comment at a
-time, which costs more of a maintainer's time, in public, than asking for it
-up front in a template. [`.github/CODEOWNERS`](.github/CODEOWNERS) defines
-who's automatically requested for review.
+Opening a PR pre-fills [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md),
+and opening an issue offers [`.github/ISSUE_TEMPLATE/bug_report.md`](.github/ISSUE_TEMPLATE/bug_report.md).
+[`.github/CODEOWNERS`](.github/CODEOWNERS) automatically requests the relevant
+reviewers.

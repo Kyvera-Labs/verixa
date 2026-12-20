@@ -229,7 +229,7 @@ describe.skipIf(!available)("PrismaSessionRepository (Issue 083)", () => {
   });
 
   describe("index verification", () => {
-    it("sessions_user_id_idx is used for findActiveByUserId queries", async () => {
+    it("sessions_user_id_revoked_at_idx is used for findActiveByUserId queries", async () => {
       // Same reasoning as the expiry-sweep test below: on a tiny table
       // Postgres correctly prefers a sequential scan, so this needs enough
       // bystander rows -- owned by other users -- for the target user's
@@ -275,7 +275,7 @@ describe.skipIf(!available)("PrismaSessionRepository (Issue 083)", () => {
 
       const plan = JSON.stringify(explainResult);
 
-      expect(plan).toContain("sessions_user_id_idx");
+      expect(plan).toContain("sessions_user_id_revoked_at_idx");
       expect(plan).not.toMatch(/Seq Scan.*sessions/);
 
       const results = await repository.findActiveByUserId(userId);
