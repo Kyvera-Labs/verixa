@@ -42,9 +42,26 @@ export type {
 } from "./application/ports/notification-runtime.js";
 
 export {
+  type DeliveryQueuePort,
+  type DeliveryRetryPolicy,
+  type DeliveryStatus,
   type NotificationDeliveryFailure,
   type NotificationDeliveryQueue,
+  type QueuedNotificationRecord,
 } from "./application/ports/delivery-queue.js";
+export {
+  InMemoryDeliveryQueue,
+  RedisDeliveryQueue,
+  type RedisDeliveryQueueOptions,
+  type RedisQueueClient,
+} from "./infrastructure/queue/delivery-queue.js";
+export {
+  ExponentialBackoffRetryPolicy,
+  NotificationDeliveryWorker,
+  type DeliveryBatchSummary,
+  type ExponentialBackoffRetryPolicyOptions,
+  type NotificationDeliveryWorkerOptions,
+} from "./infrastructure/queue/delivery-worker.js";
 export {
   type DeadLetterNotification,
   type DeadLetterStore,

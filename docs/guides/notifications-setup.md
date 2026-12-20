@@ -4,6 +4,17 @@ Notification delivery is intentionally split into a queue boundary and a
 delivery adapter. A worker can retry transient failures without making the
 request that triggered a notification wait for an external provider.
 
+## Delivery queue and worker
+
+Outbound notifications are decoupled from the triggering request path via `RedisDeliveryQueue` (or `InMemoryDeliveryQueue` for tests) and `NotificationDeliveryWorker`:
+
+1. **Fast enqueue (`DeliveryQueuePort.enqueue`)**: writes the notification record into a Redis hash (`<prefix>:records`) and schedules its due epoch timestamp in a Redis sorted set (`<prefix>:schedule`). No network call to the email/SMS/webhook provider occurs on the request path.
+2. **Scheduled polling (`NotificationDeliveryWorker`)**: implements `NotificationWorker` (`start()`, `stop()`, `health()`). On each tick, it atomically claims items whose `nextAttemptAt <= now` and invokes `NotificationSender.send`.
+3. **Scheduled retries (`ExponentialBackoffRetryPolicy`)**: transient failures (`NotificationTransportError`, `NotificationTimeoutError`) are rescheduled into the sorted set at `now + delayMs` (`baseDelayMs * backoffFactor^(attempt - 1)`, capped at `maxDelayMs`), so retries run at their scheduled time rather than immediately.
+4. **Status tracking and dead-lettering**:
+   - Successful deliveries update the record status to `delivered` and store the `DeliveryReceipt`.
+   - Exhausted retries or permanent errors (`INVALID_RECIPIENT`, `NOTIFICATION_MALFORMED_PAYLOAD`) persist the full failure history into `DeadLetterStore` and transition the queue status to `dead_letter`.
+
 ## Dead letters
 
 When the delivery worker exhausts its retry policy, it should save the original
