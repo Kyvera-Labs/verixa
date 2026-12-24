@@ -1,12 +1,12 @@
 name: Mutation testing
 
-# Stryker mutation testing for the two piloted packages only (Issue 417).
+# Stryker mutation testing for the two piloted packages only.
 # Why these two, how the thresholds were chosen and what it costs:
 # docs/guides/testing/mutation-testing.md and mutation-testing-spike.md.
 #
 # Kept out of ci.yml on purpose. A full run is 13-116x a normal test run
 # (measured in the spike), so folding it into the main job would swamp the
-# test-duration budget that job enforces (Issue 415). It runs only when the
+# test-duration budget that job enforces. It runs only when the
 # code it judges, or its own configuration, changes.
 on:
   push:

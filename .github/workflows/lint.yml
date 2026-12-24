@@ -1,6 +1,6 @@
 name: Lint & Typecheck
 
-# Dedicated fast-failing lint and strict typecheck gate (Issue 362 / #474).
+# Dedicated fast-failing lint and strict typecheck gate.
 #
 # Why this runs as an independent workflow in parallel with `ci.yml` rather than
 # only as steps inside the test job:

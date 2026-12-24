@@ -1,6 +1,6 @@
 name: Release
 
-# Issue 215 — a Software Bill of Materials has to be produced at the same
+# A Software Bill of Materials has to be produced at the same
 # moment, and from the same commit, as the thing it describes. Generating one
 # later, from whatever `pnpm install` resolves today, produces a document that
 # is confidently wrong about a release nobody can rebuild: the lockfile is the
@@ -8,10 +8,8 @@ name: Release
 # nothing else.
 #
 # Scope is deliberately narrow. This builds and publishes the SBOM and nothing
-# else — pushing a container image belongs to Issue 216 (the image is not
-# hardened yet, so an SBOM claiming it is would be a liability rather than an
-# asset), and vulnerability scanning of the packages listed here belongs to
-# Issue 207. Both consume this file's output; neither is this file's job.
+# else. Publishing the container image and scanning these packages for
+# vulnerabilities are separate workflows that consume this file's output.
 
 on:
   push:

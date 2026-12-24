@@ -1,7 +1,7 @@
 name: Semantic release
 
 # Computes the next SemVer version from the Conventional Commits on main and
-# publishes a tag plus GitHub Release (Issue 368 / #480, contributed in #590).
+# publishes a tag plus a GitHub Release.
 #
 # Manual only (Actions -> Semantic release -> Run workflow). Running on every
 # push to main would publish a release for every merge, and because deploy.yml

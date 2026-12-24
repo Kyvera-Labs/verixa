@@ -1,10 +1,10 @@
 name: Test & Coverage
 
-# Dedicated test and coverage workflow (Issue 363 / #475).
+# Dedicated test and coverage workflow.
 #
 # Separates unit-level tests with coverage collection from Testcontainers-backed
 # integration tests so that:
-# 1. Per-package coverage gates (Issue 037 and its repeats) are enforced and
+# 1. Per-package coverage gates are enforced and
 #    surfaced directly on pull requests via check annotations and summaries.
 # 2. Ephemeral real dependencies (Postgres, Redis) started via Testcontainers
 #    catch integration bugs that mocked unit tests structurally cannot.
@@ -113,7 +113,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Deliberately omits TEST_DATABASE_URL so the database test harness
-      # (Issue 047) provisions an ephemeral Postgres container via
+      # provisions an ephemeral Postgres container via
       # Testcontainers. REQUIRE_DATABASE_TESTS=1 turns a broken Docker/harness
       # setup into a hard failure instead of a silent skip.
       REQUIRE_DATABASE_TESTS: "1"

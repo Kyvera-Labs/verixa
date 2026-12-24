@@ -1,6 +1,6 @@
 name: Preview Deploy
 
-# Phase 19, Issue #489 (roadmap 377): Preview environment secrets & config isolation.
+# Preview environment secrets and config isolation.
 #
 # Why `pull_request` (and deliberately NOT `pull_request_target`):
 # `pull_request_target` runs in the context of the base repository with access

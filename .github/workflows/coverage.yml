@@ -73,7 +73,7 @@ jobs:
         run: pnpm db:migrate:deploy
 
       # Runs per-package coverage and merges into unified LCOV, HTML dashboard,
-      # and summary JSON (Issue 412). Per-package vitest thresholds are turned
+      # and summary JSON. Per-package vitest thresholds are turned
       # off here (see `test:workspace:coverage`) and `--no-bail` runs every
       # package: the thresholds are targets for each package's own
       # `test:coverage`, and failing this job on the first package below its
@@ -82,14 +82,14 @@ jobs:
         run: pnpm test:workspace:coverage
 
       # The gate: coverage must not drop below the checked-in, measured
-      # baseline (Issue 413), overall or for any package.
+      # baseline, overall or for any package.
       - name: Enforce coverage ratchet gate
         run: |
           pnpm coverage:ratchet --output-markdown coverage/ratchet-summary.md
           cat coverage/ratchet-summary.md >> $GITHUB_STEP_SUMMARY
 
       # When running on main, record whether coverage improved enough to raise
-      # the checked-in baseline (Issue 413). This used to commit and push the
+      # the checked-in baseline. This used to commit and push the
       # new baseline straight to main, but main is a protected branch that
       # only accepts pull requests with passing checks, so that push could
       # only ever fail the job. The updated file rides along in the artifact

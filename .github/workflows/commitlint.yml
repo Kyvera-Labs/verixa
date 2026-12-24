@@ -1,7 +1,7 @@
 name: Commit messages
 
-# Enforces Conventional Commits (Issue 010) on both the pull request title and
-# individual commits (Issue 367 / #479).
+# Enforces Conventional Commits on both the pull request title and
+# individual commits.
 #
 # Why both?
 # - PR title: GitHub squash-merge defaults the resulting commit on `main` to

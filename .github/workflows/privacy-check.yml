@@ -1,7 +1,7 @@
 name: Privacy by Design
 
 # Flags pull requests that add a Prisma field (or model) without a matching entry in the field
-# classification registry (Issue 476 / #548). The reasoning, and what a contributor should do next,
+# classification registry. The reasoning, and what a contributor should do next,
 # is in docs/privacy/privacy-by-design-checklist.md.
 #
 # Why a separate, path-filtered workflow: the check reads two text files and a git ref, so it needs

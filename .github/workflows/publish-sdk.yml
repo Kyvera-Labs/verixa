@@ -1,6 +1,6 @@
 name: Publish SDK
 
-# Issue 328 — publishes packages/sdk (@verixa/sdk) to npm when an SDK release
+# Publishes packages/sdk (@verixa/sdk) to npm when an SDK release
 # tag is pushed. The point of doing this in a workflow instead of from a
 # laptop is the gate: `npm publish` run by hand ships whatever happens to be
 # checked out, including a version whose tests nobody ran. Here the publish job
