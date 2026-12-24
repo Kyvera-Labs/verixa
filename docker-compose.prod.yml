@@ -119,7 +119,7 @@ services:
       SESSION_ACCESS_TOKEN_SECRET: ${SESSION_ACCESS_TOKEN_SECRET:?SESSION_ACCESS_TOKEN_SECRET is required}
       # TLS is terminated at the proxy. Trusting its forwarded headers keeps
       # rate limiting, secure cookies and HSTS correct without letting the
-      # application make its own transport-security decisions (Issue 387).
+      # application make its own transport-security decisions.
       TRUST_PROXY: "true"
       ENFORCE_HTTPS: "false"
     depends_on:

@@ -6,7 +6,7 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 /**
- * Helpers for the SDK publishing pipeline (.github/workflows/publish-sdk.yml, Issue 328).
+ * Helpers for the SDK publishing pipeline (.github/workflows/publish-sdk.yml).
  *
  * Kept as plain functions so the rules that decide whether a release may go
  * out are unit-tested (tests/ci/sdk-release.spec.ts) instead of living as

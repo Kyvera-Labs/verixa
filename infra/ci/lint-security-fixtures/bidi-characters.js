@@ -1,4 +1,4 @@
-// Fixture: security/detect-bidi-characters (Issue 208).
+// Fixture: security/detect-bidi-characters.
 //
 // The string below contains U+202E RIGHT-TO-LEFT OVERRIDE, which reverses
 // the rendered order of the characters after it. A reviewer reads a

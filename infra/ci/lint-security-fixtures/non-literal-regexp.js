@@ -1,4 +1,4 @@
-// Fixture: security/detect-non-literal-regexp (Issue 208).
+// Fixture: security/detect-non-literal-regexp.
 //
 // Compiles a pattern chosen by the caller. Attacker-controlled patterns bring
 // their own denial-of-service payload.

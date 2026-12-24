@@ -99,7 +99,7 @@ const gates: readonly ReadinessGate[] = [
     id: "governance-contributing",
     title: "CONTRIBUTING.md published",
     description:
-      "CONTRIBUTING.md is present at repo root and covers local setup, branch conventions, and PR expectations (Issue 481).",
+      "CONTRIBUTING.md is present at repo root and covers local setup, branch conventions, and PR expectations.",
     category: "governance",
     issueNumber: 481,
     automatable: "full",
@@ -121,8 +121,7 @@ const gates: readonly ReadinessGate[] = [
   {
     id: "governance-code-of-conduct",
     title: "CODE_OF_CONDUCT.md published",
-    description:
-      "CODE_OF_CONDUCT.md is present at repo root with an enforcement contact (Issue 482).",
+    description: "CODE_OF_CONDUCT.md is present at repo root with an enforcement contact.",
     category: "governance",
     issueNumber: 482,
     automatable: "partial",
@@ -142,7 +141,7 @@ const gates: readonly ReadinessGate[] = [
   {
     id: "governance-security",
     title: "SECURITY.md published",
-    description: "SECURITY.md is present with vulnerability reporting policy and SLA (Issue 483).",
+    description: "SECURITY.md is present with vulnerability reporting policy and SLA.",
     category: "governance",
     issueNumber: 483,
     automatable: "partial",
@@ -164,7 +163,7 @@ const gates: readonly ReadinessGate[] = [
     id: "governance-versioning",
     title: "Versioning policy published",
     description:
-      "docs/governance/VERSIONING.md defines SemVer commitments and breaking-change criteria (Issue 492).",
+      "docs/governance/VERSIONING.md defines SemVer commitments and breaking-change criteria.",
     category: "governance",
     issueNumber: 492,
     automatable: "partial",
@@ -188,7 +187,7 @@ const gates: readonly ReadinessGate[] = [
   {
     id: "coverage-identity",
     title: "Identity coverage gate passing",
-    description: "packages/identity test coverage meets defined thresholds (Phase 02, Issue 037).",
+    description: "packages/identity test coverage meets defined thresholds.",
     category: "coverage",
     issueNumber: 37,
     automatable: "partial",
@@ -207,8 +206,7 @@ const gates: readonly ReadinessGate[] = [
   {
     id: "coverage-credentials",
     title: "Credentials coverage gate passing",
-    description:
-      "packages/credentials test coverage meets defined thresholds (Phase 02, Issue 037).",
+    description: "packages/credentials test coverage meets defined thresholds.",
     category: "coverage",
     issueNumber: 37,
     automatable: "partial",
@@ -227,7 +225,7 @@ const gates: readonly ReadinessGate[] = [
   {
     id: "coverage-sessions",
     title: "Sessions coverage gate passing",
-    description: "packages/sessions test coverage meets defined thresholds (Issue 097, Issue 037).",
+    description: "packages/sessions test coverage meets defined thresholds.",
     category: "coverage",
     issueNumber: 97,
     automatable: "partial",
@@ -246,7 +244,7 @@ const gates: readonly ReadinessGate[] = [
   {
     id: "coverage-audit",
     title: "Audit coverage gate passing",
-    description: "packages/audit test coverage meets defined thresholds (Issue 197, Issue 037).",
+    description: "packages/audit test coverage meets defined thresholds.",
     category: "coverage",
     issueNumber: 197,
     automatable: "partial",
@@ -265,7 +263,7 @@ const gates: readonly ReadinessGate[] = [
   {
     id: "coverage-verification",
     title: "Verification coverage gate passing",
-    description: "packages/verification test coverage meets defined thresholds (Issue 037).",
+    description: "packages/verification test coverage meets defined thresholds.",
     category: "coverage",
     issueNumber: 37,
     automatable: "partial",
@@ -284,7 +282,7 @@ const gates: readonly ReadinessGate[] = [
   {
     id: "coverage-rate-limiting",
     title: "Rate-limiting coverage gate passing",
-    description: "packages/rate-limiting test coverage meets defined thresholds (Issue 298).",
+    description: "packages/rate-limiting test coverage meets defined thresholds.",
     category: "coverage",
     issueNumber: 298,
     automatable: "partial",
@@ -305,8 +303,7 @@ const gates: readonly ReadinessGate[] = [
   {
     id: "docs-security-threat-models",
     title: "Security threat models published for all contexts",
-    description:
-      "Each bounded context has threat model documentation in docs/security/ (Issue 011, Phase 11).",
+    description: "Each bounded context has threat model documentation in docs/security/.",
     category: "documentation",
     automatable: "partial",
     check: async (ctx) => {
@@ -333,8 +330,7 @@ const gates: readonly ReadinessGate[] = [
   {
     id: "docs-api-surfaces",
     title: "Public API surfaces finalized across packages",
-    description:
-      "Each package documents its public API and versioning contract (Issue 038 pattern).",
+    description: "Each package documents its public API and versioning contract.",
     category: "api",
     issueNumber: 38,
     automatable: "partial",

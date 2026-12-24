@@ -1,4 +1,4 @@
-// Fixture: security/detect-new-buffer (Issue 208).
+// Fixture: security/detect-new-buffer.
 //
 // The rule targets a non-literal argument: `new Buffer(userSize)` has, across
 // Node versions, produced an uninitialized buffer that leaks heap contents and

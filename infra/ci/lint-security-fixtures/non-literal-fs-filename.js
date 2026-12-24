@@ -1,4 +1,4 @@
-// Fixture: security/detect-non-literal-fs-filename (Issue 208).
+// Fixture: security/detect-non-literal-fs-filename.
 //
 // Reads whatever path the caller supplies. Without a containment check that is
 // a path traversal, and the rule cannot know whether one exists here.

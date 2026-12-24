@@ -1,4 +1,4 @@
-# Prometheus scrape configuration for local observability stack (Issue 359 / #471).
+# Prometheus scrape configuration for local observability stack.
 global:
   scrape_interval: 15s
   evaluation_interval: 15s

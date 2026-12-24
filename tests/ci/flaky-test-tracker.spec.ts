@@ -212,7 +212,7 @@ describe("flaky-test-tracker (Issue 414)", () => {
 
       const md = formatFlakyReportMarkdown(classifications, quarantines);
 
-      expect(md).toContain("## Flaky Test & Quarantine Report (Issue 414)");
+      expect(md).toContain("## Flaky Test & Quarantine Report");
       expect(md).toContain("### Flaky Tests (1)");
       expect(md).toContain("tests/integration/auth.spec.ts");
       expect(md).toContain("### Quarantined Tests (1)");

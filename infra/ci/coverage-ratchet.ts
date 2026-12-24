@@ -261,7 +261,7 @@ export function updateBaselineMetrics(
 export function formatRatchetMarkdown(result: RatchetComparisonResult): string {
   const lines: string[] = [];
 
-  lines.push("## Coverage Ratchet Summary (Issue 413)");
+  lines.push("## Coverage Ratchet Summary");
   lines.push("");
 
   if (result.passed && !result.overrideApplied) {

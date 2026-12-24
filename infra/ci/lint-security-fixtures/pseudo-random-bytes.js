@@ -1,4 +1,4 @@
-// Fixture: security/detect-pseudoRandomBytes (Issue 208).
+// Fixture: security/detect-pseudoRandomBytes.
 //
 // `pseudoRandomBytes` is not cryptographically secure; anything derived from it
 // (a token, a reset code, a key) is guessable.

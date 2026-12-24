@@ -1,4 +1,4 @@
-// Fixture: security/detect-child-process (Issue 208).
+// Fixture: security/detect-child-process.
 //
 // Shells out with a caller-supplied command — command injection in one line.
 

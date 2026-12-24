@@ -1,4 +1,4 @@
-# TLS smoke stack (Issue 387 / #499).
+# TLS smoke stack.
 #
 # Reuses the production nginx.conf and certificate directory, but replaces the
 # API with a tiny nginx stub listening on 3000. That keeps the CI assertion on

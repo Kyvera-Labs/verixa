@@ -2,7 +2,7 @@
 set -eu
 
 # infra/docker/scripts/migrate.sh
-# Migrations-on-deploy runner (Issue 392 / #504)
+# Migrations-on-deploy runner.
 #
 # Runs `prisma migrate deploy` against the target database before any API replica starts.
 #

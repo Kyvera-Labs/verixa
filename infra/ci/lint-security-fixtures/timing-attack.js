@@ -1,4 +1,4 @@
-// Fixture: security/detect-possible-timing-attacks (Issue 208).
+// Fixture: security/detect-possible-timing-attacks.
 //
 // `===` short-circuits on the first differing byte, so the time the check takes
 // leaks how much of the secret the caller guessed correctly. The rule keys on

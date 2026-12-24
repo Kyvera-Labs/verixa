@@ -213,7 +213,7 @@ export function checkMigrationSql(sql: string, filePath = "migration.sql"): Migr
           statement: text,
           message:
             `Destructive schema operation (${dropCheck.op}) detected without an accompanying data-preservation note. ` +
-            `In accordance with Verixa's forward-only migration policy (Issue 393), destructive operations ` +
+            `In accordance with Verixa's forward-only migration policy, destructive operations ` +
             `must include a documented data-preservation note (e.g. '-- DATA PRESERVATION: <archive strategy and rationale>') ` +
             `explaining why the drop is safe and how data was preserved or deprecated.`,
           guidance:
@@ -232,7 +232,7 @@ export function checkMigrationSql(sql: string, filePath = "migration.sql"): Migr
         statement: text,
         message:
           `Adding NOT NULL column "${notNullCheck.columnName}" to table "${notNullCheck.tableName}" without a DEFAULT in a single step ` +
-          `breaks zero-downtime rolling deploys (Issue 394). Older running API replicas will fail when inserting ` +
+          `breaks zero-downtime rolling deploys. Older running API replicas will fail when inserting ` +
           `rows without this column.`,
         guidance:
           `Split into the expand/contract pattern:\n` +

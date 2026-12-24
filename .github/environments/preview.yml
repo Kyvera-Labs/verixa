@@ -1,5 +1,5 @@
 # GitHub Environment specification for ephemeral PR preview deployments
-# (Phase 19, Issue #489 / roadmap 377).
+#.
 #
 # Why this file exists:
 # GitHub Environments are configured in repository Settings -> Environments,

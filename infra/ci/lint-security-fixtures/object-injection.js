@@ -1,4 +1,4 @@
-// Fixture: security/detect-object-injection (Issue 208).
+// Fixture: security/detect-object-injection.
 //
 // Writes through a key the caller supplies. `__proto__` and `constructor` are
 // how this becomes prototype pollution; the rule cannot tell a closed union

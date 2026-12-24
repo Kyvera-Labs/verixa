@@ -1,4 +1,4 @@
-# Grafana dashboard provisioning (Issue 359 / #471).
+# Grafana dashboard provisioning.
 # Loads all version-controlled dashboard JSON files from /var/lib/grafana/dashboards
 # into the "Verixa" folder so dashboard state is reproducible from git.
 apiVersion: 1

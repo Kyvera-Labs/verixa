@@ -1,4 +1,4 @@
-# Horizontal scale verification stack (Issue 409 / roadmap 455).
+# Horizontal scale verification stack.
 #
 # Runs two production API images against one Postgres and one Redis, with
 # nginx round-robining requests between them. Both instances share the same
