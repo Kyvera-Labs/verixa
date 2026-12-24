@@ -4,8 +4,6 @@ This document presents a **STRIDE-based threat model** for Phase 08 — Authoriz
 
 It analyzes threats across the policy authoring, resolution, caching, evaluation, and composition paths, explicitly mapping each threat to its mitigating implementation issue(s) or documenting accepted risk tradeoffs.
 
----
-
 ## The Core Security Thesis
 
 In traditional application code, authorization vulnerabilities usually take the form of **code bugs**: unhandled null values, missing middleware checks, improper exception catching, or parameter tampering.
@@ -24,8 +22,6 @@ This distinction dictates how security controls are distributed across Verixa:
 | **Static Analysis / Linters** | Shadowed rules, unmatchable conditions, dead policies, logical contradictions | Contextual over-granting where a broad rule was syntactically valid       | Issue 156                |
 | **Dry-Run Simulation**        | Runtime evaluation mismatches against test attribute context fixtures         | Unforeseen real-world attribute combinations not present in test fixtures | Issue 155                |
 | **RBAC+ABAC Composition**     | Default-deny enforcement when policy engine or attribute resolution fails     | Compromised administrative credentials authoring wildcards                | Issue 148, 152           |
-
----
 
 ## Architectural Boundaries & Failure Stance
 
@@ -62,8 +58,6 @@ Every external dependency in the evaluation path enforces strict fail-closed beh
 | **Policy Cache (Redis)**           | Redis node down, network timeout, deserialization error                          | **Fail Open for Availability, Fail Closed for Access.** Redis errors degrade gracefully to direct database lookup via `PrismaPolicyRepository`. If both cache and DB fail, access is denied.                      | Issue 154            |
 | **Condition Evaluator**            | Type mismatch (e.g. comparing string to number), invalid regex pattern           | **Fail Closed.** Operators return `false` on type mismatches instead of coercing types or raising unhandled runtime exceptions.                                                                                   | Issue 146, Issue 147 |
 
----
-
 ## STRIDE Threat Analysis
 
 ### 1. Spoofing (Identity & Attribute Context Impersonation)
@@ -82,8 +76,6 @@ Every external dependency in the evaluation path enforces strict fail-closed beh
 - **Impact**: Access granted to target resources based on mismatched or spoofed resource attributes.
 - **Mitigation**:
   - `ResourceAttributeResolver` verifies that the requested resource ID exists within the corresponding bounded context and belongs to the authenticated organization tenant before returning attributes.
-
----
 
 ### 2. Tampering (Policy DSL & Rule Tree Modification)
 
@@ -112,8 +104,6 @@ Every external dependency in the evaluation path enforces strict fail-closed beh
   - Hand-written recursive-descent lexer and parser with zero `eval()` or dynamic code generation. The parser produces a strictly typed domain AST (`Policy`, `Rule`, `Condition`).
   - Parsing and evaluation are strictly separated: the parser contains no evaluation logic, and the evaluator operates exclusively on validated domain objects.
 
----
-
 ### 3. Repudiation (Unauditable Authorization Decisions & Changes)
 
 #### Threat R-1: Unaudited Policy Modifications
@@ -130,8 +120,6 @@ Every external dependency in the evaluation path enforces strict fail-closed beh
 - **Mitigation**:
   - Policy Decision Point `AuthorizeAction` produces a structured `AuthorizationDecision` DTO containing `granted` (boolean), `reason` (human-readable string), `matchedPolicyIds` (array of evaluated policy IDs), and `evaluatedAt` (timestamp), formatted for audit logging.
 
----
-
 ### 4. Information Disclosure (Attribute & Policy Reconnaissance)
 
 #### Threat I-1: Side-Channel Leakage via PDP Error Messages
@@ -147,8 +135,6 @@ Every external dependency in the evaluation path enforces strict fail-closed beh
 - **Impact**: Entity enumeration and cross-tenant presence detection.
 - **Mitigation**:
   - Deterministic evaluation pipeline short-circuits early when subject context validation fails before invoking external resource attribute resolvers.
-
----
 
 ### 5. Denial of Service (Algorithmic & Resource Exhaustion)
 
@@ -176,8 +162,6 @@ Every external dependency in the evaluation path enforces strict fail-closed beh
 - **Mitigation**:
   - `PolicyCache` uses mutex-backed cache reloading (single-flight pattern) to ensure only one process reloads a given policy key on cache miss while concurrent callers await the single result.
 
----
-
 ### 6. Elevation of Privilege (Composition & Precedence Bugs)
 
 #### Threat E-1: RBAC / ABAC Composition Precedence Bug
@@ -203,8 +187,6 @@ Every external dependency in the evaluation path enforces strict fail-closed beh
   - Invalidation-on-Publish: Publishing or archiving a policy version triggers synchronous cache invalidation across Redis clusters before the publish operation completes.
   - Cache entries store the policy version ID; evaluation decisions verify policy version freshness against the active registry version.
 
----
-
 ## Threat Mitigation Matrix
 
 | Threat ID | Threat Category      | Surface                     | Primary Mitigating Issue | Secondary Control            | Residual Risk Stance                                                                     |
@@ -225,8 +207,6 @@ Every external dependency in the evaluation path enforces strict fail-closed beh
 | **E-2**   | Privilege Escalation | Combining Algorithms        | **Issue 148**            | System Defaults              | **Eliminated.** `deny-overrides` enforced as system default combining strategy.          |
 | **E-3**   | Privilege Escalation | Policy Cache                | **Issue 154**            | Sync Invalidation-on-Publish | **Mitigated.** Cache invalidation executed synchronously on publish events.              |
 
----
-
 ## Accepted Risks & Security Tradeoffs
 
 1. **ReDoS in Policy Regular Expressions (`matches` Operator)**
@@ -240,8 +220,6 @@ Every external dependency in the evaluation path enforces strict fail-closed beh
 3. **Attribute Staleness within Single Request Lifecycle**
    - _Tradeoff_: Request-scoped memoization of `AttributeContext` avoids redundant DB queries within a single HTTP request, but will not reflect entity state changes that occur _during_ that exact request handling span.
    - _Justification & Stance_: HTTP requests in Verixa execute within milliseconds. Intra-request staleness is an acceptable tradeoff to avoid recursive database lookups during multi-policy evaluation.
-
----
 
 ## Related Documentation
 

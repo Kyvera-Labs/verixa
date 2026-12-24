@@ -17,8 +17,6 @@ CORS and security headers are enforced globally at the root Fastify instance (`a
 - Every endpoint—including 404s, health checks, and future dynamic routes—inherits consistent, audit-proof transport policies.
 - Unauthenticated preflight (`OPTIONS`) requests are answered predictably according to an explicit allow-list.
 
----
-
 ## CORS Configuration
 
 Cross-Origin Resource Sharing is implemented via `@fastify/cors` with an explicit origin validator function:
@@ -57,8 +55,6 @@ Requests missing an `Origin` header (such as server-to-server calls, mobile clie
   - `X-RateLimit-Remaining`
   - `X-RateLimit-Reset`
   - `Retry-After`
-
----
 
 ## Security Headers Baseline
 

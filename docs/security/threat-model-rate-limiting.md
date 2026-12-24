@@ -2,8 +2,6 @@
 
 This document outlines Verixa's abuse threat model, risk scoring, and heuristic anomaly detection mechanisms across authentication and public API surfaces.
 
----
-
 ## Threat Vectors & Defenses
 
 | Threat Vector                            | Mechanism                                                                          | Primary Defense                                                    | Anomaly Signal                                            |
@@ -12,8 +10,6 @@ This document outlines Verixa's abuse threat model, risk scoring, and heuristic 
 | **Credential Spraying**                  | Single IP cycling through dictionary passwords across thousands of accounts.       | IP-keyed limiting (`IpRateLimitStrategy`) with proxy verification. | Multi-account volume anomaly.                             |
 | **Account Takeover / Session Hijacking** | Attacker using stolen session or credentials from a geographically distant region. | MFA + Session binding.                                             | Impossible travel heuristic (`ImpossibleTravelDetector`). |
 | **Slow-Drip Scraping & Probing**         | Low-frequency automated requests staying just below fixed rate limits.             | Sliding window limits.                                             | Rolling baseline deviation (`VolumeAnomalyDetector`).     |
-
----
 
 ## Anomaly Detection Heuristics
 
@@ -32,8 +28,6 @@ The impossible travel heuristic inspects consecutive logins for the same account
 - **Zero Heavy Infrastructure Dependency**: Requires no vector databases, feature stores, or training pipelines; runs in-process with minimal memory footprint.
 - **Advisory Posture**: The detector is advisory only. Geolocation data can occasionally shift due to VPN connections, mobile carrier roaming, or corporate proxy gateways. Flagging raises telemetry, triggers CAPTCHA/MFA prompts, or notifies security teams without causing false-positive account lockouts.
 
----
-
 ### 2. Volume Anomaly Detection (`VolumeAnomalyDetector`)
 
 Fixed rate limits define absolute ceilings (e.g. 100 req/min). However, malicious scrapers or compromised accounts often operate at low volumes that fly under global ceilings.
@@ -44,8 +38,6 @@ Fixed rate limits define absolute ceilings (e.g. 100 req/min). However, maliciou
 - Flags a `volume_spike` `AnomalyFlag` if the current window volume exceeds the baseline by more than `thresholdMultiplier` (default: 3.0x).
 - Enforces a minimum baseline floor (`minBaselineThreshold`) to eliminate cold-start false positives for low-traffic accounts.
 - Distinguishes organic gradual growth (smooth baseline adjustments) from sudden automated bursts.
-
----
 
 ## STRIDE Threat Model & Mitigations
 

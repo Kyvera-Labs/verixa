@@ -4,8 +4,6 @@ This document presents a **STRIDE-based threat model** for Phase 09 — Identity
 
 It analyzes threats across the verification request lifecycle, evidence submission and storage, automated provider integration, and manual review workflow, explicitly mapping each threat to its mitigating implementation issue(s) or documenting accepted risk tradeoffs.
 
----
-
 ## The Core Security Thesis
 
 Identity verification (KYC-style workflows) handles some of the most sensitive personal data in the entire platform: government-issued ID documents, facial biometric images (selfies), proof-of-address documents, and personally identifiable information (PII) extracted from these sources.
@@ -23,8 +21,6 @@ While code-level vulnerabilities remain relevant (injection attacks, authenticat
 5. **Queue manipulation** — duplicate processing, claim theft, or stale assignment locks
 
 This threat model demonstrates how Verixa's verification architecture addresses each category through defense-in-depth controls spanning cryptography, access control, state machine enforcement, and audit logging.
-
----
 
 ## Architectural Boundaries & Failure Stance
 
@@ -71,8 +67,6 @@ Every component in the verification workflow enforces strict fail-closed behavio
 | **Review Queue Assignment** | Database lock timeout, concurrent claim collision       | **Fail Safe.** Claim attempt returns error. Reviewer must retry. No double-assignment occurs due to `SELECT FOR UPDATE SKIP LOCKED` serialization.                      | Issue 174        |
 | **Status Transition**       | Illegal state transition attempted                      | **Fail Closed.** State machine rejects transition with domain error. Request remains in prior state. Audit log records attempted illegal transition.                    | Issue 162        |
 
----
-
 ## STRIDE Threat Analysis
 
 ### 1. Spoofing (Identity & Evidence Authenticity)
@@ -104,8 +98,6 @@ Every component in the verification workflow enforces strict fail-closed behavio
   - **Immutable Storage References**: `Evidence.storageRef` is an opaque pointer. The storage adapter (S3 or equivalent) uses versioned objects with immutability guarantees (S3 Object Lock). Overwrites are prevented at infrastructure level.
   - **Audit Trail** (Issue 180, dependency on Phase 10): Evidence uploads, retrieval operations, and checksum verification results are logged as audit events, making substitution attempts forensically detectable.
 
----
-
 ### 2. Tampering (Decision & State Manipulation)
 
 #### Threat T-1: Verification Decision Spoofing
@@ -136,8 +128,6 @@ Every component in the verification workflow enforces strict fail-closed behavio
   - **Type-Evidence Pairing Validation**: Evidence type must be valid for the parent request's `verificationType`. Attempting to attach `proof-of-address` evidence to an `identity-document` verification fails validation.
   - **Checksum Binding**: Evidence checksum is computed at creation time and stored alongside metadata. Any metadata modification can be detected by comparing stored checksum against current file hash.
 
----
-
 ### 3. Repudiation (Decision Attribution & Audit Gaps)
 
 #### Threat R-1: Reviewer Denies Making a Decision
@@ -167,8 +157,6 @@ Every component in the verification workflow enforces strict fail-closed behavio
   - **Vendor API Webhooks** (Future Phase): Real KYC vendors (Onfido, Jumio) provide webhook callbacks with signed payloads. Signature verification proves result authenticity. Not implemented in Issue 172's default adapter but documented as integration pattern.
   - **Manual Review Override**: Automated check results inform but never auto-decide. Even `passed` outcomes flow to `in_review` status for human confirmation in Phase 09. Auto-approval based on provider signal alone is deferred to Phase 16 (once trust in provider integration is established).
 
----
-
 ### 4. Information Disclosure (Evidence Exfiltration & Cross-Tenant Leaks)
 
 #### Threat I-1: Cross-Tenant Evidence Access
@@ -197,8 +185,6 @@ Every component in the verification workflow enforces strict fail-closed behavio
   - **TLS Enforcement** (Issue 170, 171): All provider adapters must use HTTPS endpoints. Adapter interface forbids plain HTTP connections. Certificate validation is mandatory (no self-signed certs accepted in production).
   - **Provider Response Validation**: Provider adapter validates API response signatures (if supported by vendor) and checks for expected schema structure. Tampered or malformed responses are rejected.
   - **Minimal Evidence Transmission**: Adapter interface design allows for local-only evidence check workflows where evidence never leaves Verixa infrastructure (e.g., on-premises OCR/liveness detection models). Default manual-review adapter performs zero external transmission.
-
----
 
 ### 5. Denial of Service (Queue Flooding & Resource Exhaustion)
 
@@ -230,8 +216,6 @@ Every component in the verification workflow enforces strict fail-closed behavio
   - **Scanner Timeout**: Malware scanner invocation has strict timeout (e.g., 30 seconds). Files causing scanner hangs are rejected after timeout expires.
   - **Scanner Failure Handling**: Scanner unavailability is treated as fail-closed (evidence rejected), not fail-open. System degrades to "no evidence accepted" rather than "all evidence accepted without scanning."
 
----
-
 ### 6. Elevation of Privilege (Unauthorized Decision Authority)
 
 #### Threat E-1: Non-Reviewer User Accesses Queue
@@ -260,8 +244,6 @@ Every component in the verification workflow enforces strict fail-closed behavio
   - **Validation in Use Case** (Issue 168, 169): All validation (type, size, malware scan) occurs within `SubmitEvidence` use case before storage adapter is invoked. Storage adapter has no validation logic—it trusts its caller.
   - **Composition Root Wiring**: Storage adapter instances are constructed in composition root and injected into use cases. Application routes never construct adapters directly.
 
----
-
 ## Cross-Cutting Security Controls
 
 ### Audit Logging (Dependency: Phase 10)
@@ -289,8 +271,6 @@ All events include server-side timestamps and are append-only. Retroactive tampe
 
 - **TLS Everywhere**: All HTTP APIs enforce HTTPS. Provider adapters use TLS for external vendor communication. Evidence signed URLs use HTTPS schemes only.
 - **No CORS for Sensitive Routes**: Evidence retrieval and review decision endpoints do not expose CORS headers. Only same-origin UI can invoke these routes, preventing CSRF and cross-origin data exfiltration.
-
----
 
 ## Accepted Risks & Residual Threats
 
@@ -346,8 +326,6 @@ All events include server-side timestamps and are append-only. Retroactive tampe
 
 **Residual Risk Level**: Medium (standard phishing risk shared across all privileged roles)
 
----
-
 ## Threat Mitigation Summary Table
 
 | Threat ID | Threat Category             | Severity | Mitigating Issues                   | Residual Risk |
@@ -370,8 +348,6 @@ All events include server-side timestamps and are append-only. Retroactive tampe
 | E-1       | Unauthorized Queue Access   | High     | 178, Phase 04                       | Low           |
 | E-2       | Decision Modification       | Critical | 162, 175                            | Low           |
 | E-3       | Validation Bypass           | High     | 168, 169, 179 (encapsulation)       | Low           |
-
----
 
 ## Conclusion
 

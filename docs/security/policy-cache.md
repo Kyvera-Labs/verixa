@@ -7,8 +7,6 @@ composition it accelerates are described in
 [authorization-model.md](authorization-model.md), and the threat analysis of the same path in
 [threat-model-abac.md](threat-model-abac.md) (threats E-3 and D-3).
 
----
-
 ## Why caching authorization is not caching an ordinary read
 
 An ordinary cache that serves a stale value shows a user something out of date. This cache

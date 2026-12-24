@@ -6,8 +6,6 @@ It analyzes threats across the record, storage, verification, anchoring, query, 
 
 Companion documents: `docs/security/audit-log-integrity.md` (how the mechanisms work), `docs/adr/0003-stellar-audit-anchoring.md` (why the external commitment is a ledger and not a service), `docs/guides/stellar-anchoring.md` (operating the anchor).
 
----
-
 ## The Core Security Thesis
 
 An ordinary CRUD threat model is dominated by **unauthorized writes**: prevent the attacker from changing a row. An append-only audit log inverts that. The writes are the easy part — anyone may add a record, and the interesting adversaries are the ones who want to _remove or alter_ what is already there.
@@ -28,8 +26,6 @@ That single sentence dictates the shape of everything in this package:
 | **Length-prefixed canonical form**                   | Equivocation, where two different records hash identically                                       | —                                                                | Issue 196             |
 | **Metadata bounds + per-sink encoders**              | Log forgery, CSV row injection, spreadsheet formula execution, unbounded writes                  | —                                                                | Issue 196, 193        |
 | **Retention seam (evaluation only)**                 | Nothing directly — it makes the erasure decision reviewable and auditable before deletion exists | —                                                                | Issue 192             |
-
----
 
 ## Trust Boundaries
 
@@ -70,8 +66,6 @@ Three things cross a boundary on every write: the values being recorded, the dig
 | `AnchorBalanceMonitor` (190C) | Anchor account underfunded | `beforeAnchor()` refuses the submit and alerts                                              | Discovering an unfunded anchor from a ledger rejection means discovering it _after_ the commitment gap started. |
 | `verifyChain` (190/191)       | Any break                  | Reports the **first** break only                                                            | Everything after a break is unreliable as a consequence of it; the cascade would bury the fact that matters.    |
 | `ExportAuditEvents` (189/196) | Log larger than the cap    | Stops and reports `truncated: true`                                                         | A silently partial compliance file is worse than a refused request: the row count was the evidence.             |
-
----
 
 ## STRIDE
 
@@ -136,8 +130,6 @@ Three things cross a boundary on every write: the values being recorded, the dig
 | E4  | Trusted reconstitution         | Feed untrusted input to `AuditLogEntry.reconstitute()` / `AuditMetadata.of()`, which skip validation | These are the storage-reload paths. `reconstitute` is documented as trusted-input-only; untrusted input must go through `append`/`create`.                                                          | Accepted AR-6: naming and documentation, not types   |
 | E5  | Anchor key misuse              | Sign an anchoring transaction with the anchor's key                                                  | Roadmap 190B (KMS-backed key management). The key signs nothing but the digest, and a memo-hash commitment cannot forge a chain — it can only commit a hash the holder already had.                 | Open: Issue 190B                                     |
 
----
-
 ## Accepted Risks
 
 These are the risks this package knowingly carries. Each is here rather than in a backlog because the alternative was worse and the tradeoff is permanent.
@@ -160,8 +152,6 @@ The `REVOKE UPDATE/DELETE` statements ship commented out, and they do nothing wh
 **AR-6 — `reconstitute`/`of` are trust-by-convention.**
 The skip-validation reload paths are essential (re-validating history would make old records unreadable after a rule change, and would report imagined tampering) and are guarded by naming and documentation rather than by types. Reviewers should treat any call site that reaches them with request data as a defect.
 
----
-
 ## What This Design Does Not Claim
 
 Worth stating plainly, because "we hash-chain our audit log" is routinely offered as though it were the whole answer.
@@ -171,8 +161,6 @@ Worth stating plainly, because "we hash-chain our audit log" is routinely offere
 3. **Anchored digests do not prove the log is complete.** They prove that a particular digest existed at a ledger close time. Truncation after the last anchor is a gap in coverage, and the anchor interval is the exposure window.
 4. **Timestamps are asserted.** `occurredAt` is the application's clock, and the ledger's close time only brackets when a digest was committed.
 5. **Structured output is not a substitute for authorization.** Every encoder in this package is safe; none of them is access control.
-
----
 
 ## Review Checklist
 
@@ -184,8 +172,6 @@ For changes to `packages/audit`, or anything that writes audit data:
 - [ ] Does the change add a repository method that could alter or remove history? (The answer must be no; that is the guarantee.)
 - [ ] If the canonical form changed, is it versioned, and has the digest-history consequence been written down? Changing serialization silently rewrites every stored hash comparison.
 - [ ] Does a failure of the audit write change whether the audited action succeeded?
-
----
 
 ## References
 

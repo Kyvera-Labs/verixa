@@ -13,13 +13,9 @@ renamed as sections and demoted one level. Nothing was dropped.
 
 This document details Verixa's multi-factor authentication architecture, security invariants, threat model, and ceremony protocols.
 
----
-
 ### 1. Core Model & Method Decoupling
 
 Verixa models second factors through an abstract aggregate family (`MfaMethod` in `packages/mfa/domain/entities/mfa-method.ts`) rather than discrete, uncoordinated tables. This ensures that the enforcement engine, step-up prompts, and session gates remain factor-agnostic: whether a challenge is satisfied via TOTP, WebAuthn/FIDO2, or backup recovery codes, the lifecycle rules (`pending`, `active`, `disabled`) remain uniform.
-
----
 
 ### 2. WebAuthn Registration Ceremony (`RegisterWebAuthnCredential`)
 
@@ -87,8 +83,6 @@ _Design Decision & Alternatives Rejected:_
 - `attestationType`: Attestation format (e.g. `none`, `packed`).
 
 Even in the event of an arbitrary database compromise, no private key material exists on the server, eliminating offline credential cracking.
-
----
 
 ### 3. WebAuthn Authentication Ceremony (`VerifyWebAuthnAssertion`)
 

@@ -39,8 +39,6 @@ The following sections walk through the threats in each category relevant to
 these flows, the attack vector, the mitigation, and cross-references to which
 issues or design decisions address each one.
 
----
-
 ## Spoofing: Verifying the user is who they claim
 
 ### S-1: Password guessing
@@ -86,8 +84,6 @@ containing 1,000,000 users _eventually_ cracks a small percentage of passwords
 defense remains account lockout for online attacks and not leaking databases
 for offline attacks.
 
----
-
 ### S-2: Token forgery and guessing
 
 **Threat:** An attacker fabricates or guesses an email-verification token,
@@ -132,8 +128,6 @@ password reset is considered more trustworthy (the user initiates it) and
 happens over a channel they already trust (email), which is not the same as
 the password being transmitted at all.
 
----
-
 ## Tampering: Preventing alteration of credentials
 
 ### T-1: Password modification by unauthorized party
@@ -165,8 +159,6 @@ entirely, locking the user out. This is accepted — database write access
 implies compromise of the application's security model entirely, and there is
 no mitigation short of not storing passwords at all.
 
----
-
 ### T-2: Token modification or substitution
 
 **Threat:** An attacker modifies a token (changing the email it unlocks, the
@@ -194,8 +186,6 @@ network tap) or at rest (email forwarding, browser history).
 application integrity. The residual risks are in token transit (section S-2)
 and token revocation completeness (see S-3).
 
----
-
 ### T-3: Session hijacking (out of scope for Phase 04)
 
 **Threat:** An attacker obtains a valid session token and uses it to act as
@@ -211,8 +201,6 @@ tokens that persist beyond the login response. The login endpoint returns a
 user object but no session token or refresh token.
 
 **Mitigation:** To be addressed in token-storage and session-management work.
-
----
 
 ## Information Disclosure: Preventing unauthorized revelation of secrets
 
@@ -272,8 +260,6 @@ noisy signal rather than a clear gap. Attacks that remain are addressed from
 the other side: account lockout (5-attempt threshold) and rate limiting make the volume of login attempts an enumeration attack needs
 impractical regardless of what each one leaks.
 
----
-
 ### I-2: User enumeration via password reset endpoint
 
 **Threat:** An attacker can determine whether an email address has an account
@@ -304,8 +290,6 @@ recipient's inbox, or to time the request against typical mail delivery.
 (or a mail provider's employee), they can verify which addresses have accounts
 by observing incoming reset emails. This is accepted — the mail channel is
 outside the application's control.
-
----
 
 ### I-3: Credential stuffing
 
@@ -343,8 +327,6 @@ list of known (email, password) pairs from another service's database.
 instances, proxies) can distribute the attack and bypass IP-based rate
 limiting. This requires Phase 15 to address properly through additional
 mitigation layers (velocity checks, CAPTCHA, etc.).
-
----
 
 ### I-4: Token theft via email
 
@@ -388,8 +370,6 @@ consider it trustworthy). A 1-hour reset window mitigates the risk of old
 tokens; single-use mitigates the risk of a token being used after the user has
 acted on it.
 
----
-
 ### I-5: Privilege escalation via token reuse after change
 
 **Threat:** An attacker who obtained a password-reset token can continue using
@@ -416,8 +396,6 @@ after the user has already used the reset.
 **Residual risk:** None identified, provided single-use and revocation are
 correctly implemented.
 
----
-
 ### I-6: Session fixation (out of scope for Phase 04)
 
 **Threat:** An attacker tricks a user into using a session token the attacker
@@ -427,8 +405,6 @@ what the user does within it.
 **Current state:** Not applicable; Phase 04 does not issue sessions.
 
 **Mitigation:** To be addressed in session-management work.
-
----
 
 ## Denial of Service: Preventing or limiting account lockout
 
@@ -469,8 +445,6 @@ use password reset to recover. This is accepted as a reasonable tradeoff
 between defending against credential stuffing and not permanently locking
 legitimate users out.
 
----
-
 ### D-2: Mail bombing (attacker floods a user's inbox)
 
 **Threat:** An attacker repeatedly requests password-reset or
@@ -500,8 +474,6 @@ target email address and access to the reset/verify endpoints.
 **Residual risk:** Until rate limiting is implemented, an attacker can send an
 unlimited number of reset emails. This is accepted as a gap to be closed in
 Phase 15.
-
----
 
 ### D-3: System resource exhaustion (hashing CPU)
 
@@ -537,8 +509,6 @@ addresses and the login endpoint.
 with many source IPs can still exhaust CPU by distributing attempts. This is a
 known limitation until Phase 15.
 
----
-
 ## Elevation of Privilege
 
 Elevation of privilege (using credentials to do something you should not be
@@ -570,8 +540,6 @@ plugged in without changing the credential flow.
 because no sessions exist. This is not a security issue today; it is a gap that
 will be filled when sessions are introduced.
 
----
-
 ## Cross-reference: threats to mitigating issues
 
 This table maps each threat to the issue(s) that mitigate it:
@@ -593,8 +561,6 @@ This table maps each threat to the issue(s) that mitigate it:
 | D-2       | Mail bombing               | 069, Phase 15           |
 | D-3       | Resource exhaustion (CPU)  | 064, 067, Phase 15      |
 | E-1       | Session persistence        | Phase 05 (out of scope) |
-
----
 
 ## Summary: the design as a coherent whole
 
@@ -647,8 +613,6 @@ The rule is simple: a boundary where the attacker cannot legitimately prove
 they should cross it gets no hints. Everywhere else, as much information as
 possible.
 
----
-
 ## Assumptions and limitations
 
 This threat model assumes:
@@ -672,8 +636,6 @@ This threat model assumes:
   rely on Phase 15's rate limiting to be fully effective. Until then, there
   are known gaps (bounded by account lockout and token expiry, but incomplete).
 
----
-
 ## Related documentation
 
 - `docs/security/authentication-flows.md` — detailed explanation of why each
@@ -682,8 +644,6 @@ This threat model assumes:
 - `docs/security/token-storage.md` — why tokens are hashed and how.
 - `docs/guides/error-handling.md` — error propagation and the `Result` type
   used throughout the application.
-
----
 
 ## How to use this model
 

@@ -8,8 +8,6 @@ for someone who has to change that code without breaking it.
 The composition service lives in [`packages/authorization`](../../packages/authorization);
 the security analysis of the same path is in [threat-model-abac.md](threat-model-abac.md).
 
----
-
 ## Two layers, one question
 
 Verixa answers authorization with two layers that know different things:
