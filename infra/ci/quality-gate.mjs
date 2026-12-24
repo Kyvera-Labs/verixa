@@ -25,9 +25,7 @@ const MODES = new Set(["off", "warn", "block"]);
 /** Annotations beyond this many per gate add noise, not information. */
 const MAX_ANNOTATIONS = 30;
 
-// ---------------------------------------------------------------------------
 // Parsing
-// ---------------------------------------------------------------------------
 
 /**
  * Lines added by a unified diff (`git diff -U0`), as repo-relative path ->
@@ -97,9 +95,7 @@ function mergeCoverage(maps) {
 const isTestFile = (path) =>
   /\.(spec|test)\.[cm]?[jt]sx?$/.test(path) || path.includes("/testing/");
 
-// ---------------------------------------------------------------------------
 // Measurements -> results
-// ---------------------------------------------------------------------------
 
 /**
  * Coverage of the changed lines only. Package-wide coverage can stay high
@@ -224,9 +220,7 @@ export function prTitle({ title, exitCode, output }) {
   };
 }
 
-// ---------------------------------------------------------------------------
 // Report
-// ---------------------------------------------------------------------------
 
 /** Validates `quality-gates.json`; returns a list of problems, empty when valid. */
 export function validateConfig(config) {
@@ -335,9 +329,7 @@ export function renderAnnotations(outcome) {
   return out;
 }
 
-// ---------------------------------------------------------------------------
 // CLI
-// ---------------------------------------------------------------------------
 
 function parseArgs(argv) {
   const args = { _: [], lcov: [] };
