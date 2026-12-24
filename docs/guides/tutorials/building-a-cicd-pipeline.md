@@ -66,12 +66,12 @@ organization, enabling audit logging to record tenant boundary changes.
 Before the commit can even be recorded locally, two gates fire:
 
 1. **Conventional Commits Format (`commitlint`):**
-   - Configured in `commitlint.config.js` and enforced via Husky in `.husky/commit-msg` (Issue 010, Issue 367).
+   - Configured in `commitlint.config.js` and enforced via Husky in `.husky/commit-msg`.
    - Conventional Commits (`type(scope): subject`) turn commit logs into machine-readable structured data.
    - Without this, automated version bumping (`semantic-release`, Issue 368) is impossible because machines cannot infer semantic intent from freeform text like "fix stuff" or "updated code".
 
 2. **Pre-commit Linter & Formatter (`lint-staged`):**
-   - Configured in root `package.json` and `.husky/pre-commit` (Issue 009).
+   - Configured in root `package.json` and `.husky/pre-commit`.
    - Runs `eslint --fix` and `prettier --write` against staged files only.
    - _Design Decision — Hooks are advisory, not authoritative:_ Pre-commit hooks can be bypassed with `--no-verify`. Therefore, CI never assumes git hooks ran; it re-executes all checks authoritatively.
 
@@ -79,7 +79,7 @@ Before the commit can even be recorded locally, two gates fire:
 
 ## Stage 2: Monorepo Foundation, Matrix & Caching
 
-When pushed to a pull request, `.github/workflows/ci.yml` triggers on GitHub Actions (Issue 361).
+When pushed to a pull request, `.github/workflows/ci.yml` triggers on GitHub Actions.
 
 ### Deterministic pnpm Workspace Caching
 
@@ -136,7 +136,7 @@ Building first, unconditionally, ensures all subsequent checks operate on real t
 
 ## Stage 4: Parallel Quality Gates
 
-With workspace artifacts built, CI executes the verification matrix (Issue 362, Issue 363):
+With workspace artifacts built, CI executes the verification matrix:
 
 1. **Prisma Schema Validation & Drift Detection:**
 
@@ -203,7 +203,7 @@ services:
 
 ### 2. Testcontainers Isolation (`testcontainers` job)
 
-To verify that contributors without a persistent PostgreSQL service can still run tests locally, the `testcontainers` job deliberately unsets `TEST_DATABASE_URL` (Issue 047). The integration harness spins up ephemeral Testcontainers on demand via Docker and executes repository contract tests against it.
+To verify that contributors without a persistent PostgreSQL service can still run tests locally, the `testcontainers` job deliberately unsets `TEST_DATABASE_URL`. The integration harness spins up ephemeral Testcontainers on demand via Docker and executes repository contract tests against it.
 
 ### 3. Compose Database Roles & RLS Verification (`compose-database-roles` job)
 
@@ -220,7 +220,7 @@ The CI workflow verifies:
 
 ## Stage 6: Security & Supply Chain Scanning
 
-Security is treated as a continuous automated gate (Issue 364, Issue 374):
+Security is treated as a continuous automated gate:
 
 1. **Dependency Audit (`pnpm audit --prod` / `osv-scanner`):**
    Scans dependency manifests against known CVE databases. Differentiates between development dependencies and production runtime dependencies to prevent false positives from build tools while blocking known vulnerabilities in shipped code.
@@ -233,7 +233,7 @@ Security is treated as a continuous automated gate (Issue 364, Issue 374):
 
 ## Stage 7: Ephemeral Pull Request Preview Environments
 
-For reviewers to inspect changes in a live environment, `.github/workflows/preview-deploy.yml` triggers on PR synchronization (Issue 375, Issue 376, Issue 377):
+For reviewers to inspect changes in a live environment, `.github/workflows/preview-deploy.yml` triggers on PR synchronization:
 
 1. **Container Build:** Builds `apps/api` using the production target.
 2. **Ephemeral Provisioning:** Launches an isolated instance of the API alongside PostgreSQL and Redis in an ephemeral namespace keyed by PR number (e.g. `pr-492.preview.verixa.internal`).

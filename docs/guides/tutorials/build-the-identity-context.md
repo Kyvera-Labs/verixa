@@ -29,7 +29,7 @@ depends on anything else in this list. Keep that rule in your head as you
 read — it's why the tour below moves inward-out, from the most independent
 layer to the most dependent.
 
-## Stop 1 — A value object: `Email` (Issue 021)
+## Stop 1 — A value object: `Email`
 
 Start at `packages/identity/domain/value-objects/email.ts`.
 
@@ -47,13 +47,13 @@ normalizes once, at the boundary. Read `email.spec.ts` alongside it: notice
 the tests cover normalization (`Alice@Example.com` → `alice@example.com`)
 and equality (`equals()`, not `===`) as much as rejection.
 
-**Read next:** `display-name.ts` and `person-name.ts` (Issue 022) — the
+**Read next:** `display-name.ts` and `person-name.ts` — the
 same pattern applied twice more, with `person-name.ts` worth a close look
 for what it _doesn't_ validate (no required family name, no Latin-charset
 restriction) and why — see `docs/guides/domain-modeling.md`'s
 internationalization section.
 
-## Stop 2 — An aggregate root: `User` (Issue 023)
+## Stop 2 — An aggregate root: `User`
 
 Now `packages/identity/domain/entities/user.ts`. This is a bigger jump than
 value object → value object: `User` is an **aggregate root** — it has its
@@ -99,7 +99,7 @@ it's a plain read, not a destructive "clear" the way classic DDD examples
 do it — `docs/guides/domain-events.md` explains why that's fine given
 `User`'s immutable design.
 
-## Stop 4 — A port: `UserRepository` (Issue 028)
+## Stop 4 — A port: `UserRepository`
 
 `packages/identity/application/ports/user-repository.ts` is just an
 interface — four methods, no Prisma, no SQL, nothing that says how a
@@ -110,7 +110,7 @@ persistence; something else, later, decides _how_.
 Why does this matter enough to be its own file, its own stop on this tour?
 Because it's what makes the next stop testable without a database.
 
-## Stop 5 — A use case: `RegisterUser` (Issue 030)
+## Stop 5 — A use case: `RegisterUser`
 
 `packages/identity/application/use-cases/register-user.ts` is the first
 place in this tour where multiple pieces come together: it takes a
@@ -134,7 +134,7 @@ partial updates + error aggregation), `suspend-user.ts`/`reactivate-user.ts`
 of its delivery mechanism). Each is a variation on the same shape — see
 `docs/guides/use-cases.md` for what's different about each one and why.
 
-## Stop 6 — A fake adapter and a contract test (Issue 031)
+## Stop 6 — A fake adapter and a contract test
 
 `packages/identity/infrastructure/testing/in-memory-user-repository.ts`
 implements the `UserRepository` port from Stop 4 using nothing but a
@@ -154,7 +154,7 @@ implementations get proven to behave identically — not just "compiles
 against the same interface." Read `docs/guides/testing.md`'s "Contract
 testing" section for the full reasoning.
 
-## Stop 7 — Closing the loop: the public surface (Issue 038)
+## Stop 7 — Closing the loop: the public surface
 
 Last stop: `packages/identity/index.ts`. Every file this tour visited lives
 under `domain/`, `application/`, or `infrastructure/` — none of that is

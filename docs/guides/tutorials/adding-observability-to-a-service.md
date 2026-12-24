@@ -4,14 +4,14 @@ This tutorial walks through wiring the four pillars of production observability�
 
 Every concept and architectural claim in this tutorial is backed by real code and automated tests from Phase 18 (Issues 341–360):
 
-- **Request Context Foundation (Issue 341)**: [`packages/observability/infrastructure/request-context.ts`](../../../packages/observability/infrastructure/request-context.ts) & [`packages/observability/infrastructure/request-context.spec.ts`](../../../packages/observability/infrastructure/request-context.spec.ts)
-- **Contextual Pino Logger (Issue 344)**: [`packages/observability/infrastructure/logger.ts`](../../../packages/observability/infrastructure/logger.ts) & [`packages/observability/infrastructure/logger.spec.ts`](../../../packages/observability/infrastructure/logger.spec.ts)
+- **Request Context Foundation**: [`packages/observability/infrastructure/request-context.ts`](../../../packages/observability/infrastructure/request-context.ts) & [`packages/observability/infrastructure/request-context.spec.ts`](../../../packages/observability/infrastructure/request-context.spec.ts)
+- **Contextual Pino Logger**: [`packages/observability/infrastructure/logger.ts`](../../../packages/observability/infrastructure/logger.ts) & [`packages/observability/infrastructure/logger.spec.ts`](../../../packages/observability/infrastructure/logger.spec.ts)
 - **Metrics Port & Cardinality Guards (Issue 347, 348)**: [`packages/observability/application/ports/metrics.ts`](../../../packages/observability/application/ports/metrics.ts) & [`packages/observability/infrastructure/prometheus-metrics-recorder.ts`](../../../packages/observability/infrastructure/prometheus-metrics-recorder.ts)
-- **HTTP Metrics Middleware (Issue 349)**: [`apps/api/src/plugins/http-metrics.ts`](../../../apps/api/src/plugins/http-metrics.ts) & [`apps/api/src/plugins/http-metrics.spec.ts`](../../../apps/api/src/plugins/http-metrics.spec.ts)
-- **OpenTelemetry Tracing Bootstrap (Issue 352)**: [`packages/observability/infrastructure/otel-bootstrap.ts`](../../../packages/observability/infrastructure/otel-bootstrap.ts) & [`apps/api/src/instrumentation.ts`](../../../apps/api/src/instrumentation.ts)
-- **Correlation ID ↔ Trace ID Linkage (Issue 355 / #467)**: [`apps/api/src/plugins/request-context.ts`](../../../apps/api/src/plugins/request-context.ts) & [`apps/api/src/http/error-response.ts`](../../../apps/api/src/http/error-response.ts)
-- **Health Check Registry & Readiness Probes (Issue 358 / #470)**: [`packages/observability/application/health-check-registry.ts`](../../../packages/observability/application/health-check-registry.ts) & [`apps/api/src/routes/health.ts`](../../../apps/api/src/routes/health.ts)
-- **Composition Root Wiring (Issue 360 / #472)**: [`apps/api/src/composition/observability.ts`](../../../apps/api/src/composition/observability.ts) & [`apps/api/src/composition-root.ts`](../../../apps/api/src/composition-root.ts)
+- **HTTP Metrics Middleware**: [`apps/api/src/plugins/http-metrics.ts`](../../../apps/api/src/plugins/http-metrics.ts) & [`apps/api/src/plugins/http-metrics.spec.ts`](../../../apps/api/src/plugins/http-metrics.spec.ts)
+- **OpenTelemetry Tracing Bootstrap**: [`packages/observability/infrastructure/otel-bootstrap.ts`](../../../packages/observability/infrastructure/otel-bootstrap.ts) & [`apps/api/src/instrumentation.ts`](../../../apps/api/src/instrumentation.ts)
+- **Correlation ID ↔ Trace ID Linkage**: [`apps/api/src/plugins/request-context.ts`](../../../apps/api/src/plugins/request-context.ts) & [`apps/api/src/http/error-response.ts`](../../../apps/api/src/http/error-response.ts)
+- **Health Check Registry & Readiness Probes**: [`packages/observability/application/health-check-registry.ts`](../../../packages/observability/application/health-check-registry.ts) & [`apps/api/src/routes/health.ts`](../../../apps/api/src/routes/health.ts)
+- **Composition Root Wiring**: [`apps/api/src/composition/observability.ts`](../../../apps/api/src/composition/observability.ts) & [`apps/api/src/composition-root.ts`](../../../apps/api/src/composition-root.ts)
 
 ---
 

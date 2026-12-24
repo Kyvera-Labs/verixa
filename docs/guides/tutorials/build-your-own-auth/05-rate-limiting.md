@@ -17,19 +17,19 @@ That is why `packages/rate-limiting` separates **how capacity is tracked** (toke
 
 Each strategy in `packages/rate-limiting/application/strategies/` exists to defend a specific attack surface introduced in Modules 1–4:
 
-### 1. IP Strategy (Issue 285)
+### 1. IP Strategy
 
 - **Implementation:** [`ip-strategy.ts`](../../../../packages/rate-limiting/application/strategies/ip-strategy.ts)
 - **Prior module protected:** **Module 1 (Passwords)** and **Module 2 (Sessions/Tokens)**
 - **Attack surface & rationale:** Protects unauthenticated endpoints (`POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`) before any trusted account identity exists. Stops single-source credential stuffing, account-creation spam, and anonymous token-endpoint flooding.
 
-### 2. Account Strategy (Issue 286)
+### 2. Account Strategy
 
 - **Implementation:** [`account-strategy.ts`](../../../../packages/rate-limiting/application/strategies/account-strategy.ts)
 - **Prior module protected:** **Module 1 (Passwords)**, **Module 2 (Sessions/Tokens)**, and **Module 3 (MFA)**
 - **Attack surface & rationale:** Protects per-identity surfaces regardless of source IP. Stops distributed password brute force across rotating IPs, refresh-token replay/rotation abuse, and **MFA code guessing** (a 6-digit TOTP has only $10^6$ combinations, so IP-only limits cannot stop a botnet from exhausting the keyspace).
 
-### 3. Composite Strategy (Issue 287)
+### 3. Composite Strategy
 
 - **Implementation:** [`composite-strategy.ts`](../../../../packages/rate-limiting/application/strategies/composite-strategy.ts)
 - **Prior module protected:** **Module 4 (Authorization)** and high-value auth endpoints

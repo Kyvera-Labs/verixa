@@ -220,7 +220,7 @@ interface EvidenceStorage {
 - Signed URLs expire (default: 5 minutes): leaked URL becomes useless quickly
 - URL generation is auditable: every `getSignedUrl()` call logs actor + timestamp (Phase 10 audit event)
 
-**Encryption at rest** (Issue 166): Concrete implementations (S3, local filesystem) handle encryption:
+**Encryption at rest**: Concrete implementations (S3, local filesystem) handle encryption:
 
 ```typescript
 // packages/verification/infrastructure/storage/s3-evidence-storage.ts
@@ -432,7 +432,7 @@ class PrismaVerificationRequestRepository {
 3. Instead of waiting (`FOR UPDATE` alone would block), `SKIP LOCKED` makes B's query skip request-123 and select request-124 (the next unclaimed case)
 4. Both reviewers get different cases atomically
 
-**Claim expiry** (Issue 173):
+**Claim expiry**:
 
 - `claim_expires_at = NOW() + INTERVAL '30 minutes'` auto-releases stale claims
 - A reviewer whose browser crashes doesn't permanently lock a case
@@ -488,7 +488,7 @@ class ApproveVerification {
 
     await this.repo.save(request);
 
-    // Emit domain event for audit log (Phase 10)
+    // Emit domain event for audit log
     await this.publisher.publish(
       new VerificationDecided({
         requestId: request.id,

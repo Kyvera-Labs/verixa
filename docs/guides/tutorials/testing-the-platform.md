@@ -90,7 +90,7 @@ Run it with:
 pnpm --filter @verixa/integration-tests exec vitest run examples
 ```
 
-The [unit test conventions](../testing/unit-test-conventions.md) (Issue 401)
+The [unit test conventions](../testing/unit-test-conventions.md)
 are the reference for naming, arrange-act-assert, mocking at boundaries and
 time-dependent code.
 
@@ -167,7 +167,7 @@ That pairing is what makes the unit tests above trustworthy: a use-case test
 written against `InMemoryUserRepository` only means something if the fake
 behaves like the real repository, and this proves it does.
 
-[Contract tests for ports](../testing/contract-tests.md) (Issue 409) has the
+[Contract tests for ports](../testing/contract-tests.md) has the
 coverage checklist for which ports have contracts, and how to write a new one.
 
 ## 5. An end-to-end journey
@@ -257,9 +257,9 @@ not a target: see [Coverage](../testing/coverage.md).
 
 - [Unit test conventions](../testing/unit-test-conventions.md) (Issues 401,
   402, 403, 419): naming, fixtures, fakes, builders.
-- [Contract tests for ports](../testing/contract-tests.md) (Issue 409).
-- [End-to-end suite](../testing/e2e-suite.md) (Issue 414).
+- [Contract tests for ports](../testing/contract-tests.md).
+- [End-to-end suite](../testing/e2e-suite.md).
 - [Flaky tests](../testing/flaky-tests.md) and [Coverage](../testing/coverage.md).
 - [Testing](../testing.md): commands, and the HTTP integration harness.
-- TODO(link): performance budget (Issue 415) and snapshot testing (Issue
+- TODO(link): performance budget and snapshot testing (Issue
   418), once merged.

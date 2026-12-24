@@ -51,7 +51,7 @@ way to construct an entry at an arbitrary position.
 offers `findLatest`, `append`, `findFrom` and `count`. The comment on it gives
 the reason directly: a port offering a way to break append-only would make the
 hash chain decorative, because "the first person in a hurry would reach for
-it". Retention and erasure (Phase 24) are real requirements, and they will
+it". Retention and erasure are real requirements, and they will
 arrive as an explicit, auditable operation rather than a method that was
 quietly always there.
 
@@ -294,9 +294,9 @@ slice of it.
 **What is not built yet.** The reader port and the access rules exist; the
 production adapters behind them do not. Filter semantics, index-backed keyset
 pagination (Issues 187, 188) and a memory-bounded Postgres streaming adapter
-with CSV/JSON encoding (Issue 189) plug into `AuditEventReader`. Audit entries
-do not yet carry an `organizationId` column (Issue 181), and the chain is
-currently one global chain rather than one per organization (Issue 190).
+with CSV/JSON encoding plug into `AuditEventReader`. Audit entries
+do not yet carry an `organizationId` column, and the chain is
+currently one global chain rather than one per organization.
 
 ## 7. What to take away
 
