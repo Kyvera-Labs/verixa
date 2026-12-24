@@ -250,7 +250,7 @@ models from Issues 077 and 195 into a single, defensible security posture.
 **Acceptance Criteria:** Runbook covers detection through post-incident review; severity levels defined with example scenarios; a tabletop walkthrough of one hypothetical incident (credential-stuffing wave) documented as a worked example.
 **Dependencies:** 217
 **Estimated Complexity:** M
-**Files Affected:** `docs/security/incident-response-runbook.md`
+**Files Affected:** `docs/runbooks/security-incident-response.md`
 **Tests Required:** None.
 **Documentation Required:** This issue's deliverable is the doc itself.
 **Educational Notes:** Incident response as a predictable process, not improvisation — the value of a runbook is entirely in having been written and reviewed calmly, before it's needed.

@@ -462,5 +462,5 @@ trust-boundary threat model covering the new network path.
 - [Dependency Scanning](dependency-scanning.md) — Issue 207.
 - [Static Analysis](static-analysis.md) — Issue 208.
 - [Container Hardening](container-hardening.md) — Issue 216.
-- [Incident Response Runbook](incident-response-runbook.md) — what happens after
+- [Incident Response Runbook](../runbooks/security-incident-response.md) — what happens after
   one of these is detected.

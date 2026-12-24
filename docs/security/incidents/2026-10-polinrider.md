@@ -1,7 +1,7 @@
 # Incident 2026-10: PolinRider code injection in `eslint.config.mjs`
 
 Post-incident review, following the template in
-[`docs/security/incident-response-runbook.md`](../incident-response-runbook.md).
+[`docs/runbooks/security-incident-response.md`](../../runbooks/security-incident-response.md).
 
 - **Incident lead / responders:** repository maintainer (BigManly4).
 - **Severity:** high. Malicious code designed to run on contributors' machines
