@@ -421,7 +421,7 @@ export function printSummary(summary: ReadinessSummary): void {
     const items = byCategory.get(category);
     if (!items || items.length === 0) continue;
 
-    console.log(`\n📋 ${category.toUpperCase()}`);
+    console.log(`\n${category.toUpperCase()}`);
     console.log("-".repeat(70));
 
     for (const { gate, result } of items) {
@@ -446,9 +446,9 @@ export function printSummary(summary: ReadinessSummary): void {
   console.log("=".repeat(70) + "\n");
 
   if (summary.passed) {
-    console.log("🎉 All v1.0 readiness gates are GREEN. Ready for launch!\n");
+    console.log("All v1.0 readiness gates pass.\n");
   } else {
-    console.log("⚠️  Some readiness gates are not yet satisfied. See above for details.\n");
+    console.log("Some readiness gates are not satisfied. See the details above.\n");
   }
 }
 
