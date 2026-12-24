@@ -4,6 +4,83 @@
  * any difference. Run `pnpm --filter @verixa/sdk generate:types`.
  */
 
+export type AuthorizationAssignRoleBody = {
+  readonly expiresAt?: string;
+  readonly orgId?: string | null;
+  readonly roleId: string;
+};
+
+export type AuthorizationDecision = {
+  readonly evaluatedAt: string;
+  readonly granted: boolean;
+  readonly matchedPolicyIds: string[];
+  readonly reason: string;
+};
+
+export type AuthorizationEvaluateBody = {
+  readonly action: string;
+  readonly environmentAttributes?: Record<string, unknown>;
+  readonly resourceAttributes?: Record<string, unknown>;
+  readonly resourceId: string;
+  readonly resourceType: string;
+  readonly subjectAttributes?: Record<string, unknown>;
+  readonly subjectId: string;
+  readonly tenantId?: string;
+};
+
+export type AuthorizationPermission = {
+  readonly description?: string;
+  readonly key: string;
+};
+
+export type AuthorizationRole = {
+  readonly description: string;
+  readonly id: string;
+  readonly isSystemRole: boolean;
+  readonly name: string;
+  readonly permissions: string[];
+};
+
+export type AuthorizationRoleAssignment = {
+  readonly assignedAt: string;
+  readonly assignedBy: string;
+  readonly expiresAt: string | null;
+  readonly id: string;
+  readonly orgId: string | null;
+  readonly roleId: string;
+  readonly userId: string;
+};
+
+export type AuthorizationRolePermissionBody = {
+  readonly permission: string;
+};
+
+export type AuthorizationSimulatePolicyBody = {
+  readonly fixtures: {
+    readonly context: Record<string, unknown>;
+    readonly expectedEffect: "PERMIT" | "DENY" | "NOT_APPLICABLE";
+    readonly name: string;
+  }[];
+  readonly policy:
+    | {
+        readonly kind: "stored";
+        readonly ref: string;
+      }
+    | {
+        readonly dsl: string;
+        readonly kind: "draft";
+        readonly label: string;
+      };
+};
+
+export type AuthorizationSimulationReport = {
+  readonly failed: number;
+  readonly passed: number;
+  readonly policyLabel: string;
+  readonly results: Record<string, unknown>[];
+  readonly success: boolean;
+};
+
 export type ComplianceCase = {
   readonly approvals: {
     readonly pendingRoles: string[];
@@ -293,6 +370,96 @@ export interface ApiOperations {
       readonly "200": unknown;
       readonly "400": ValidationError;
       readonly "403": ErrorResponse;
+    };
+  };
+  readonly deleteV1AuthorizationAssignmentsAssignmentId: {
+    readonly method: "DELETE";
+    readonly path: "/v1/authorization/assignments/{assignmentId}";
+    readonly responses: {
+      readonly "204": unknown;
+      readonly "401": ErrorResponse;
+      readonly "403": ErrorResponse;
+      readonly "404": ErrorResponse;
+    };
+  };
+  readonly postV1AuthorizationEvaluate: {
+    readonly method: "POST";
+    readonly path: "/v1/authorization/evaluate";
+    readonly request: AuthorizationEvaluateBody;
+    readonly responses: {
+      readonly "200": AuthorizationDecision;
+      readonly "400": ValidationError;
+      readonly "401": ErrorResponse;
+      readonly "403": ErrorResponse;
+    };
+  };
+  readonly getV1AuthorizationPermissions: {
+    readonly method: "GET";
+    readonly path: "/v1/authorization/permissions";
+    readonly responses: {
+      readonly "200": {
+        readonly items: AuthorizationPermission[];
+      };
+      readonly "401": ErrorResponse;
+      readonly "403": ErrorResponse;
+    };
+  };
+  readonly postV1AuthorizationPoliciesSimulate: {
+    readonly method: "POST";
+    readonly path: "/v1/authorization/policies/simulate";
+    readonly request: AuthorizationSimulatePolicyBody;
+    readonly responses: {
+      readonly "200": AuthorizationSimulationReport;
+      readonly "400": ValidationError;
+      readonly "401": ErrorResponse;
+      readonly "403": ErrorResponse;
+    };
+  };
+  readonly postV1AuthorizationRolesRoleIdPermissions: {
+    readonly method: "POST";
+    readonly path: "/v1/authorization/roles/{roleId}/permissions";
+    readonly request: AuthorizationRolePermissionBody;
+    readonly responses: {
+      readonly "200": AuthorizationRole;
+      readonly "400": ValidationError;
+      readonly "401": ErrorResponse;
+      readonly "403": ErrorResponse;
+      readonly "404": ErrorResponse;
+    };
+  };
+  readonly deleteV1AuthorizationRolesRoleIdPermissions: {
+    readonly method: "DELETE";
+    readonly path: "/v1/authorization/roles/{roleId}/permissions";
+    readonly request: AuthorizationRolePermissionBody;
+    readonly responses: {
+      readonly "200": AuthorizationRole;
+      readonly "400": ValidationError;
+      readonly "401": ErrorResponse;
+      readonly "403": ErrorResponse;
+      readonly "404": ErrorResponse;
+    };
+  };
+  readonly postV1AuthorizationUsersUserIdRoles: {
+    readonly method: "POST";
+    readonly path: "/v1/authorization/users/{userId}/roles";
+    readonly request: AuthorizationAssignRoleBody;
+    readonly responses: {
+      readonly "201": AuthorizationRoleAssignment;
+      readonly "400": ValidationError;
+      readonly "401": ErrorResponse;
+      readonly "403": ErrorResponse;
+      readonly "404": ErrorResponse;
+    };
+  };
+  readonly deleteV1AuthorizationUsersUserIdRolesRoleId: {
+    readonly method: "DELETE";
+    readonly path: "/v1/authorization/users/{userId}/roles/{roleId}";
+    readonly responses: {
+      readonly "204": unknown;
+      readonly "400": ValidationError;
+      readonly "401": ErrorResponse;
+      readonly "403": ErrorResponse;
+      readonly "404": ErrorResponse;
     };
   };
 }

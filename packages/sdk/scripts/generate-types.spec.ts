@@ -139,6 +139,57 @@ describe("schemaToType", () => {
     expect(output).toContain('readonly "x-custom"?: string;');
     expect(output).toContain("readonly [key: string]: number;");
   });
+
+  it("breaks a union of object literals onto leading-pipe lines, as Prettier does", () => {
+    const tagged = (kind: string) => ({
+      type: "object",
+      properties: { kind: { const: kind } },
+      required: ["kind"],
+    });
+    const output = schemaToType({
+      type: "object",
+      properties: { policy: { oneOf: [tagged("a"), tagged("b")] } },
+      required: ["policy"],
+    });
+    expect(output).toBe(
+      [
+        "{",
+        "  readonly policy:",
+        "    | {",
+        '        readonly kind: "a";',
+        "      }",
+        "    | {",
+        '        readonly kind: "b";',
+        "      };",
+        "}",
+      ].join("\n"),
+    );
+  });
+
+  it("keeps a single object literal unioned with null on one line", () => {
+    const output = schemaToType({
+      oneOf: [{ type: "object", properties: { id: { type: "string" } } }, { type: "null" }],
+    });
+    expect(output).toBe("{\n  readonly id?: string;\n} | null");
+  });
+
+  it("starts a top-level union of objects on its own line", () => {
+    const output = generateTypes({
+      components: {
+        schemas: {
+          Choice: {
+            oneOf: [
+              { type: "object", properties: { a: { type: "string" } } },
+              { type: "object", properties: { b: { type: "string" } } },
+            ],
+          },
+        },
+      },
+    });
+    expect(output).toContain(
+      "export type Choice =\n  | {\n      readonly a?: string;\n    }\n  | {\n      readonly b?: string;\n    };",
+    );
+  });
 });
 
 describe("generateTypes edge cases", () => {

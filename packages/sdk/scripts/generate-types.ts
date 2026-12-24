@@ -14,7 +14,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 export type JsonObject = Record<string, unknown>;
 
@@ -48,7 +48,7 @@ function combinatorToType(schema: JsonObject, indent: string): string | undefine
   for (const combinator of ["oneOf", "anyOf"] as const) {
     const parts = schema[combinator];
     if (Array.isArray(parts) && parts.length > 0) {
-      return parts.map((part) => schemaToType(part, indent)).join(" | ");
+      return unionToType(parts, indent);
     }
   }
   const allOf = schema["allOf"];
@@ -56,6 +56,26 @@ function combinatorToType(schema: JsonObject, indent: string): string | undefine
     return allOf.map((part) => schemaToType(part, indent)).join(" & ");
   }
   return undefined;
+}
+
+/**
+ * Prettier keeps a union on one line while at most one member is an object
+ * literal and the rest are `null`. Past that it breaks the union onto
+ * leading-pipe lines and indents each object one level further, so the
+ * generator does the same to keep its output prettier-clean. The result then
+ * starts with a newline, which callers place straight after the `:` or `=`.
+ */
+function unionToType(parts: unknown[], indent: string): string {
+  const inline = parts.map((part) => schemaToType(part, indent));
+  const multiline = inline.filter((type) => type.includes("\n")).length;
+  const hugs = multiline <= 1 && inline.every((type) => type.includes("\n") || type === "null");
+  if (multiline === 0 || hugs) return inline.join(" | ");
+  return parts.map((part) => `\n${indent}  | ${schemaToType(part, `${indent}    `)}`).join("");
+}
+
+/** A leading space before `type`, unless it is a broken union that starts on its own line. */
+function spaced(type: string): string {
+  return type.startsWith("\n") ? type : ` ${type}`;
 }
 
 function arrayToType(schema: JsonObject, indent: string): string {
@@ -80,7 +100,7 @@ function objectToType(schema: JsonObject, indent: string): string {
   const lines = sortedKeys(properties).map((name) => {
     const optional = required.has(name) ? "" : "?";
     const key = /^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name);
-    return `${inner}readonly ${key}${optional}: ${schemaToType(properties[name], inner)};`;
+    return `${inner}readonly ${key}${optional}:${spaced(schemaToType(properties[name], inner))};`;
   });
   if (isObject(additional)) {
     lines.push(`${inner}readonly [key: string]: ${schemaToType(additional, inner)};`);
@@ -192,7 +212,7 @@ export function generateTypes(document: JsonObject): string {
   ];
 
   for (const name of sortedKeys(schemas)) {
-    out.push(`export type ${name} = ${schemaToType(schemas[name])};`, "");
+    out.push(`export type ${name} =${spaced(schemaToType(schemas[name]))};`, "");
   }
 
   out.push("/** Per-operation request/response shapes, keyed by derived operation name. */");
@@ -223,7 +243,9 @@ async function loadDocument(input: string): Promise<JsonObject> {
   const yamlPath = require.resolve("yaml", {
     paths: [resolve(dirname(fileURLToPath(import.meta.url)), "../../..")],
   });
-  const yaml = (await import(yamlPath)) as { parse: (source: string) => unknown };
+  const yaml = (await import(pathToFileURL(yamlPath).href)) as {
+    parse: (source: string) => unknown;
+  };
   return yaml.parse(text) as JsonObject;
 }
 
