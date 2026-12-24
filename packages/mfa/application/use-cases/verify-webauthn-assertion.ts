@@ -114,7 +114,6 @@ export class VerifyWebAuthnAssertion {
     command: VerifyWebAuthnAssertionCommand,
     now: Date = new Date(),
   ): Promise<Result<VerifyWebAuthnAssertionResult, VerifyWebAuthnAssertionError>> {
-    // 1. Basic input validation
     if (!command.userId || command.userId.trim().length === 0) {
       return Result.err(new ValidationError("User ID is required."));
     }
@@ -136,7 +135,7 @@ export class VerifyWebAuthnAssertion {
 
     const userId = asId<"UserId">(command.userId);
 
-    // 2. Fetch challenge and verify user binding
+    // Fetch challenge and verify user binding
     const challenge = await this.challengeRepository.findByChallenge(command.challenge);
     if (!challenge || challenge.userId !== userId || challenge.ceremonyType !== "authentication") {
       return Result.err(
@@ -144,12 +143,12 @@ export class VerifyWebAuthnAssertion {
       );
     }
 
-    // 3. Verify challenge expiry
+    // Verify challenge expiry
     if (challenge.isExpired(now)) {
       return Result.err(new ValidationError("Authentication challenge has expired."));
     }
 
-    // 4. Verify single-use invariant and consume challenge
+    // Verify single-use invariant and consume challenge
     if (challenge.used) {
       return Result.err(new ValidationError("Authentication challenge has already been used."));
     }
@@ -161,13 +160,11 @@ export class VerifyWebAuthnAssertion {
       );
     }
 
-    // 5. Fetch credential
     const credential = await this.credentialRepository.findByCredentialId(command.credentialId);
     if (!credential || credential.userId !== userId) {
       return Result.err(new ValidationError("WebAuthn credential not found."));
     }
 
-    // 6. Fetch associated MFA method
     const mfaMethod = await this.mfaMethodRepository.findById(credential.mfaMethodId);
     if (!mfaMethod || mfaMethod.status !== "active") {
       return Result.err(new ValidationError("WebAuthn MFA method is not active."));
@@ -177,7 +174,7 @@ export class VerifyWebAuthnAssertion {
       return Result.err(new AccountLockedError("MFA method is temporarily locked."));
     }
 
-    // 7. Verify assertion signature and binding via verifier
+    // Verify assertion signature and binding via verifier
     const verifyResult = await this.assertionVerifier.verify({
       credentialId: command.credentialId,
       clientDataJSON: command.clientDataJSON,
@@ -198,7 +195,7 @@ export class VerifyWebAuthnAssertion {
 
     const verifiedAssertion = verifyResult.value;
 
-    // 8. Clone detection: counter must increase if counter tracking is active
+    // Clone detection: counter must increase if counter tracking is active
     if (credential.signCounter > 0 && verifiedAssertion.signCounter <= credential.signCounter) {
       const cloneEvent = new WebAuthnCloneSuspected({
         credentialId: credential.credentialId,
@@ -217,7 +214,7 @@ export class VerifyWebAuthnAssertion {
       );
     }
 
-    // 9. Success: advance signCounter, set lastUsedAt, reset failure attempts via recordUse
+    // Success: advance signCounter, set lastUsedAt, reset failure attempts via recordUse
     const updatedCredential = credential.updateSignCounter(verifiedAssertion.signCounter, now);
     await this.credentialRepository.save(updatedCredential);
 

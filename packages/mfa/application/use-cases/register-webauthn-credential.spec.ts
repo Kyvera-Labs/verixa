@@ -145,18 +145,18 @@ describe("RegisterWebAuthnCredential", () => {
       expect(Result.isOk(result)).toBe(true);
       if (!Result.isOk(result)) return;
 
-      // 1. Verifies MfaMethod created as 'active'
+      // MfaMethod created as 'active'
       expect(result.value.mfaMethod.type).toBe("webauthn");
       expect(result.value.mfaMethod.status).toBe("active");
       expect(result.value.mfaMethod.userId).toBe(asId(userId));
 
-      // 2. Verifies WebAuthnCredential persisted
+      // WebAuthnCredential persisted
       expect(result.value.credential.userId).toBe(asId(userId));
       expect(result.value.credential.mfaMethodId).toBe(result.value.mfaMethod.id);
       expect(result.value.credential.deviceName).toBe("MacBook Touch ID");
       expect(result.value.credential.transports).toEqual(["internal", "hybrid"]);
 
-      // 3. Verifies repository state
+      // Repository state
       const savedMethod = await mfaMethodRepo.findById(result.value.mfaMethod.id);
       expect(savedMethod).toBeDefined();
       expect(savedMethod?.status).toBe("active");
@@ -166,7 +166,7 @@ describe("RegisterWebAuthnCredential", () => {
       );
       expect(savedCred).toBeDefined();
 
-      // 4. Verifies challenge is marked as used
+      // Challenge is marked as used
       const storedChallenge = await challengeRepo.findByChallenge(challenge);
       expect(storedChallenge?.used).toBe(true);
     });

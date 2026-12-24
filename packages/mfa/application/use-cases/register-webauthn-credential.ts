@@ -114,7 +114,6 @@ export class RegisterWebAuthnCredential {
     command: RegisterWebAuthnCredentialCommand,
     now: Date = new Date(),
   ): Promise<Result<RegisterWebAuthnCredentialResult, RegisterWebAuthnCredentialError>> {
-    // 1. Basic input validation
     if (!command.userId || command.userId.trim().length === 0) {
       return Result.err(new ValidationError("User ID is required."));
     }
@@ -130,7 +129,7 @@ export class RegisterWebAuthnCredential {
 
     const userId = asId<"UserId">(command.userId);
 
-    // 2. Fetch challenge and verify user binding
+    // Fetch challenge and verify user binding
     const challenge = await this.challengeRepository.findByChallenge(command.challenge);
     if (!challenge || challenge.userId !== userId || challenge.ceremonyType !== "registration") {
       return Result.err(
@@ -138,12 +137,12 @@ export class RegisterWebAuthnCredential {
       );
     }
 
-    // 3. Verify challenge expiry
+    // Verify challenge expiry
     if (challenge.isExpired(now)) {
       return Result.err(new ValidationError("Registration challenge has expired."));
     }
 
-    // 4. Verify single-use invariant and consume the challenge
+    // Verify single-use invariant and consume the challenge
     if (challenge.used) {
       return Result.err(new ValidationError("Registration challenge has already been used."));
     }
@@ -153,7 +152,6 @@ export class RegisterWebAuthnCredential {
       return Result.err(new ValidationError("Registration challenge has already been used."));
     }
 
-    // 5. Verify attestation
     const verificationResult = await this.attestationVerifier.verify({
       clientDataJSON: command.clientDataJSON,
       attestationObject: command.attestationObject,
@@ -168,7 +166,7 @@ export class RegisterWebAuthnCredential {
 
     const verified = verificationResult.value;
 
-    // 6. Check for duplicate credential
+    // Check for duplicate credential
     const existingCredential = await this.credentialRepository.findByCredentialId(
       verified.credentialId,
     );
@@ -180,7 +178,7 @@ export class RegisterWebAuthnCredential {
       );
     }
 
-    // 7. Persist active MfaMethod and WebAuthnCredential
+    // Persist active MfaMethod and WebAuthnCredential
     const mfaMethod = MfaMethod.createActive(userId, "webauthn", now);
     await this.mfaMethodRepository.save(mfaMethod);
 
