@@ -13,7 +13,8 @@ Root Mutation type for Verixa GraphQL API.
 """
 type Mutation {
   """
-  Placeholder field until write operations are introduced in subsequent phases.
+  GraphQL requires at least one Mutation field. This stays until the first
+  write operation is added.
   """
   _empty: String
 }
