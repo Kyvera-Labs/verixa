@@ -39,17 +39,15 @@ export class AssignRoleToUser {
   async execute(
     command: AssignRoleToUserCommand,
   ): Promise<Result<UserRoleAssignment, AssignRoleToUserError>> {
-    // 1. Verify that the referenced role exists
     const role = await this.roleRepository.findById(command.roleId);
     if (role === undefined) {
       return Result.err(new NotFoundError(`Role with ID "${command.roleId}" was not found.`));
     }
 
-    // 2. No scope compatibility check: roles are global, so any role may be
-    // assigned within any organization. The scope lives on the assignment, which
-    // is what `command.orgId` sets.
+    // Roles are global, so any role may be assigned within any organization. The
+    // scope lives on the assignment, which is what `command.orgId` sets.
 
-    // 3. Check for existing active assignment to ensure idempotency
+    // An identical active assignment is returned as-is, so a repeated call is idempotent.
     if (command.orgId !== undefined) {
       const activeAssignments = await this.userRoleAssignmentRepository.findByUserAndOrg(
         command.userId,
@@ -63,7 +61,6 @@ export class AssignRoleToUser {
       }
     }
 
-    // 4. Instantiate domain entity and validate invariants
     const assignmentResult = UserRoleAssignment.create({
       userId: command.userId,
       roleId: command.roleId,
@@ -79,7 +76,6 @@ export class AssignRoleToUser {
 
     const assignment = assignmentResult.value;
 
-    // 5. Persist via repository
     await this.userRoleAssignmentRepository.save(assignment);
     await this.cacheInvalidator?.invalidatePermissionDecisions();
 

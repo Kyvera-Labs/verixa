@@ -31,22 +31,22 @@ export class PermissionMatcher {
     const grantedPerm = grantedRes.value;
     const requiredPerm = requiredRes.value;
 
-    // 1. Direct value equivalence
+    // Direct value equivalence
     if (grantedPerm.value === requiredPerm.value) {
       return true;
     }
 
-    // 2. Global wildcard (*:*) matches everything
+    // Global wildcard (*:*) matches everything
     if (grantedPerm.resource === "*" && grantedPerm.action === "*") {
       return true;
     }
 
-    // 3. Action wildcard within identical resource (e.g. users:* matches users:read)
+    // Action wildcard within identical resource (e.g. users:* matches users:read)
     if (grantedPerm.resource === requiredPerm.resource && grantedPerm.action === "*") {
       return true;
     }
 
-    // 4. Resource wildcard for identical action (e.g. *:read matches users:read)
+    // Resource wildcard for identical action (e.g. *:read matches users:read)
     if (grantedPerm.resource === "*" && grantedPerm.action === requiredPerm.action) {
       return true;
     }
