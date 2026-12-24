@@ -116,7 +116,7 @@ export class AuthenticateWithPassword {
   async execute(
     command: AuthenticateWithPasswordCommand,
   ): Promise<Result<AuthenticateWithPasswordSuccessResult, AuthenticateWithPasswordError>> {
-    // 1. Check rate limit BEFORE any other logic
+    // Rate-limit before any other work, so a throttled caller costs nothing.
     const rateLimitKey: RateLimitKey = {
       action: "login",
       identifier: command.email,

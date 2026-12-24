@@ -39,7 +39,7 @@ export class RequestPasswordReset {
   async execute(
     command: RequestPasswordResetCommand,
   ): Promise<Result<RequestPasswordResetResult, ValidationError>> {
-    // 1. Check rate limit BEFORE any other logic
+    // Rate-limit before any other work, so a throttled caller costs nothing.
     const rateLimitKey: RateLimitKey = {
       action: "password-reset",
       identifier: command.email,
