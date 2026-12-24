@@ -5,11 +5,11 @@ import type { RecordAuditEventCommand } from "../use-cases/record-audit-event.js
 import { AuditEventSubscriber } from "./audit-event-subscriber.js";
 
 /**
- * Placeholder for the sessions SessionCreated event.
+ * Shape of the `sessions.session.created` event this subscriber consumes.
  *
- * This interface defines the expected shape of the SessionCreated event.
- * When the sessions package publishes this event, this subscriber will
- * automatically record it in the audit log.
+ * Declared here rather than imported so the audit context does not depend on
+ * the sessions package. Nothing publishes the event yet; the subscriber is
+ * already registered, so audit entries start as soon as a publisher exists.
  */
 export interface SessionCreatedEvent extends DomainEvent {
   readonly eventName: "sessions.session.created";
@@ -20,11 +20,11 @@ export interface SessionCreatedEvent extends DomainEvent {
 }
 
 /**
- * Placeholder for the sessions SessionRevoked event.
+ * Shape of the `sessions.session.revoked` event this subscriber consumes.
  *
- * This interface defines the expected shape of the SessionRevoked event.
- * When the sessions package publishes this event, this subscriber will
- * automatically record it in the audit log.
+ * Declared here rather than imported so the audit context does not depend on
+ * the sessions package. Nothing publishes the event yet; the subscriber is
+ * already registered, so audit entries start as soon as a publisher exists.
  */
 export interface SessionRevokedEvent extends DomainEvent {
   readonly eventName: "sessions.session.revoked";
