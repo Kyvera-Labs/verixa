@@ -1,0 +1,94 @@
+name: Release Announcement
+
+# Drafts a community announcement from a GitHub Release's notes, using
+# scripts/release/draft-announcement.ts.
+#
+# Run by hand (Actions -> Release Announcement -> Run workflow) with the
+# release tag. Tags and releases created with GITHUB_TOKEN by semantic-release
+# do not trigger other workflows, so there is no automatic trigger to rely on.
+#
+# Publishing is a separate, deliberate step. GitHub Discussions have no draft
+# state: creating one publishes it and notifies everyone watching the
+# repository. So the `draft` job only writes the announcement to the job
+# summary and an artifact. The `post` job runs only when the maintainer sets
+# `post: true`, and it is the only job with `discussions: write`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to announce, for example v1.4.0"
+        required: true
+        type: string
+      post:
+        description: "Publish the announcement in Discussions (otherwise draft only)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-announcement-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    name: Draft announcement
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          node-version: "24"
+          build: "false"
+          ignore-scripts: "true"
+
+      - name: Draft announcement
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          ANNOUNCEMENT_FILE: announcement.md
+        run: |
+          pnpm exec tsx scripts/release/draft-announcement.ts
+          {
+            echo "## Release announcement draft"
+            echo
+            echo "Review this draft. To publish it, run this workflow again with \`post: true\`."
+            echo
+            cat announcement.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-announcement
+          path: announcement.md
+          retention-days: 14
+
+  post:
+    name: Publish announcement
+    needs: draft
+    if: ${{ inputs.post }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      discussions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          node-version: "24"
+          build: "false"
+          ignore-scripts: "true"
+
+      - name: Publish announcement
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          POST_ANNOUNCEMENT: "true"
+        run: pnpm exec tsx scripts/release/draft-announcement.ts

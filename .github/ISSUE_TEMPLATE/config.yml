@@ -1,1 +1,8 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Code of Conduct
+    url: https://github.com/Kyvera-Labs/verixa/blob/main/CODE_OF_CONDUCT.md
+    about: How we expect everyone to behave, and how to report a conduct problem.
+  - name: Report a security vulnerability
+    url: https://github.com/Kyvera-Labs/verixa/security/advisories/new
+    about: Report vulnerabilities privately. Do not open a public issue.
