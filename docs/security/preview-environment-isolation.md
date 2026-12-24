@@ -1,6 +1,6 @@
 # Preview Environment Secrets & Config Isolation
 
-This document explains how Verixa isolates secrets and configuration for ephemeral per-PR preview environments (Phase 19, Issue #489 / roadmap 377), and why the pipeline is structured the way it is.
+This document explains how Verixa isolates secrets and configuration for ephemeral per-PR preview environments, and why the pipeline is structured the way it is.
 
 ## Threat Model: Why Preview Pipelines Leak Credentials
 

@@ -38,7 +38,7 @@ Verixa's authorization model decomposes access control into three decoupled prim
 
 ---
 
-## 2. System-Role Protection & Invariants (Issue 123)
+## 2. System-Role Protection & Invariants
 
 ### The Purpose of System Roles
 
@@ -74,7 +74,7 @@ To eliminate this vulnerability, roles flagged with `isSystemRole: true` enforce
 
 ---
 
-## 4. Role Assignment & Scope Invariants (Issue 133)
+## 4. Role Assignment & Scope Invariants
 
 ### Multi-Tenant Isolation
 
@@ -112,7 +112,7 @@ To prevent unauthorized privilege escalation when managing roles and assignments
 
 ---
 
-## 6. Permission Resolution Architecture (`PermissionChecker`) (Issue 134)
+## 6. Permission Resolution Architecture (`PermissionChecker`)
 
 ### Purpose & Responsibilities
 
@@ -143,7 +143,7 @@ When evaluating a tenant context (`orgId: OrgId`):
 
 ---
 
-## 7. Wildcard & Hierarchical Permission Matching (Issue 135)
+## 7. Wildcard & Hierarchical Permission Matching
 
 ### Problem Statement
 

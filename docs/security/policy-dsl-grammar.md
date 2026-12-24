@@ -340,8 +340,7 @@ This document is the reference for `packages/authorization`'s ABAC policy
 DSL — grammar, attribute sourcing, evaluation semantics, and operators. It
 grows section by section as later Phase 08 issues land (the grammar itself
 is Issue 142, the parser Issue 143, the attribute model Issues 144-145, the
-evaluator Issue 146, operators Issue 147). Resource-attribute resolution
-(Issue 151) is documented below since its implementation exists ahead of
+evaluator Issue 146, operators Issue 147). Resource-attribute resolution is documented below since its implementation exists ahead of
 the sections it depends on.
 
 ## Resource-attribute resolution
@@ -371,11 +370,11 @@ const verificationCaseResolver: ResourceAttributeResolver = {
   },
 };
 
-// Registered from composition-root wiring (Issue 157), once at startup.
+// Registered from composition-root wiring, once at startup.
 registry.register("verificationCase", verificationCaseResolver);
 ```
 
-At evaluation time, the engine (Issue 146) calls
+At evaluation time, the engine calls
 `registry.resolve("verificationCase", resourceId)` and gets back a plain
 `ResourceAttributes` map — it never imports anything from
 `packages/verification` itself. This is the dependency direction
@@ -407,8 +406,7 @@ an unrelated `PERMIT`, silently over-granting. Registration bugs (a new
 resource type added to a policy target without a matching resolver
 registered anywhere) should surface immediately in tests and staging, not
 manifest later as an authorization bug that looks like correct code
-enforcing an incorrect policy — see `docs/security/threat-model-abac.md`
-(Issue 159) once it exists.
+enforcing an incorrect policy — see `docs/security/threat-model-abac.md` once it exists.
 
 ### Registering twice for the same resource type
 
@@ -487,7 +485,7 @@ job, covered next.
 ## Combining algorithms
 
 A policy can have several rules, and a resource type can have several
-applicable policies — `combining-algorithms.ts` (Issue 148) reduces all of
+applicable policies — `combining-algorithms.ts` reduces all of
 their outcomes to one final decision. `deriveRuleOutcomes` maps each rule to
 `rule.effect` if its condition matched, `NOT_APPLICABLE` otherwise; a
 `CombiningAlgorithm` then reduces the full outcome list:

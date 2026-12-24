@@ -329,7 +329,7 @@ way, so failing to record the refusal cannot change the outcome.
 
 ### Pending: where permissions come from
 
-Until Phase 07's RBAC is wired into the API (Phase 12), nothing in the running
+Until Phase 07's RBAC is wired into the API, nothing in the running
 application grants `audit:query` or `audit:export`. The use cases take an
 `AuditReader` — actor, organization, and the permissions held _within that
 organization_ — built by the interface layer from the authenticated session,
@@ -593,7 +593,7 @@ membership alongside integrity.
   corrupts them with raw `UPDATE` and `DELETE`, and runs the CLI as a
   subprocess. This is where a mapper, a JSON column, or timestamp precision
   could make an honest log report itself as tampered.
-- The package runs under a coverage gate (Issue 138) so the walk's branches
+- The package runs under a coverage gate so the walk's branches
   cannot silently stop being exercised: an untested branch in verification is a
   security property that quietly does not hold.
 

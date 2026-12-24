@@ -36,8 +36,7 @@ around. The production graph is the one with a customer on the other end of it.
 
 The install that precedes the audit uses `--frozen-lockfile`, so the audit
 describes the graph this repository actually ships. Auditing a freshly resolved
-graph would report on versions nobody reviewed — the lockfile-integrity gate
-(Issue 215) is what keeps that graph honest.
+graph would report on versions nobody reviewed — the lockfile-integrity gate is what keeps that graph honest.
 
 ## Why the gate is a script, not `--audit-level`
 
@@ -158,7 +157,7 @@ since it was written instead of on the gate's behaviour.
   is what pnpm and npm both emit. If OSV is added later, it should feed the same
   exceptions file rather than introduce a second list.
 - **Scanning the dev-dependency graph for blocking.** See "Scope" above. The
-  `container-scan` workflow (Issue 216) reports the full image inventory
+  `container-scan` workflow reports the full image inventory
   separately.
 - **Failing on low and moderate advisories.** A gate that is red most of the
   time is not a gate. They still appear in the report artifact.

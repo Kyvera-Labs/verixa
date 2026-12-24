@@ -155,7 +155,7 @@ parameter to shed load, "different parameters" would silently re-hash every
 password _down_ to the weaker setting on next login — degrading the entire
 system while looking like routine maintenance. Only increases propagate.
 
-## Password History / Reuse Prevention (Issue 072)
+## Password History / Reuse Prevention
 
 ### Policy
 
@@ -299,7 +299,7 @@ Invalidate hashes below a parameter generation/age threshold and route the owner
 reset.
 
 **Pro:** Simple, unambiguous, produces a genuinely fresh hash. Existing password-reset
-infrastructure is ready (Issue 069).
+infrastructure is ready.
 
 **Con:** Sends unsolicited password-reset emails to dormant accounts, which reads as a phishing
 attempt and trains users to distrust password-reset emails from this product.

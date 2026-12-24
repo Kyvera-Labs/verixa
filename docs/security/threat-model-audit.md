@@ -170,7 +170,7 @@ Worth stating plainly, because "we hash-chain our audit log" is routinely offere
 2. **Chaining is only evidence relative to a hash someone kept.** Without an external copy — an anchored digest — T4 and T3 are undetectable.
 3. **Anchored digests do not prove the log is complete.** They prove that a particular digest existed at a ledger close time. Truncation after the last anchor is a gap in coverage, and the anchor interval is the exposure window.
 4. **Timestamps are asserted.** `occurredAt` is the application's clock, and the ledger's close time only brackets when a digest was committed.
-5. **Structured output is not a substitute for authorization.** Every encoder in this package is safe; none of them is access control (Issue 199).
+5. **Structured output is not a substitute for authorization.** Every encoder in this package is safe; none of them is access control.
 
 ---
 

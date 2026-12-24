@@ -26,9 +26,9 @@ requirements rather than the speed goal:
 ## Shape
 
 ```
-publish (Issue 150)  ──▶ PolicyCache.invalidateResourceType(type)   ──▶ generation++
+publish  ──▶ PolicyCache.invalidateResourceType(type)   ──▶ generation++
                                      │
-evaluate (Issue 148) ──▶ PolicyCache.get({ resourceType, action })  ──▶ entry | miss
+evaluate ──▶ PolicyCache.get({ resourceType, action })  ──▶ entry | miss
                                      │
                                      └── version mismatch? ──▶ miss ──▶ evaluate from source
 ```

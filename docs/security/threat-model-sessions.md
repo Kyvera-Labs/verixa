@@ -110,7 +110,7 @@ there is no field on `RefreshToken` capable of holding it afterward (see
 of the database gets `token_hash` and nothing that can be presented back as
 a valid refresh token. `Session` itself holds _no_ token material at all —
 by design (see the entity's own doc comment) — specifically so that
-`ListActiveSessions` (Issue 095) can return a session summary to a user
+`ListActiveSessions` can return a session summary to a user
 without any redaction logic standing between a database row and an HTTP
 response; there is nothing sensitive in the row to accidentally leak.
 

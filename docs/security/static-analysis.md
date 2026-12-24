@@ -127,8 +127,7 @@ fixtures are errors by design.
 
 - **Type-aware dataflow analysis.** `eslint-plugin-security` is pattern
   matching. Following a value from an HTTP boundary to a sink is a different
-  tool and a different issue; the injection review (Issue 210) and the pen test
-  (Issue 217) cover the classes this cannot.
+  tool and a different issue; the injection review and the pen test cover the classes this cannot.
 - **A hard gate on `object-injection`.** See above.
 - **Formatting or style rules.** Those are `prettier`'s job and are unaffected
   by this change.

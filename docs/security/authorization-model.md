@@ -14,10 +14,10 @@ the security analysis of the same path is in [threat-model-abac.md](threat-model
 
 Verixa answers authorization with two layers that know different things:
 
-| Layer                          | Knows                                       | Cost                                   | Answers                                                             |
-| :----------------------------- | :------------------------------------------ | :------------------------------------- | :------------------------------------------------------------------ |
-| **RBAC** (Phase 07)            | roles and permissions, tenant membership    | one indexed lookup                     | "does this subject's role allow this action on this resource type?" |
-| **ABAC** (Phase 08, Issue 148) | attributes: ownership, status, time, labels | parse + attribute resolution + combine | "does any policy apply, and what does it say?"                      |
+| Layer    | Knows                                       | Cost                                   | Answers                                                             |
+| :------- | :------------------------------------------ | :------------------------------------- | :------------------------------------------------------------------ |
+| **RBAC** | roles and permissions, tenant membership    | one indexed lookup                     | "does this subject's role allow this action on this resource type?" |
+| **ABAC** | attributes: ownership, status, time, labels | parse + attribute resolution + combine | "does any policy apply, and what does it say?"                      |
 
 Neither layer is sufficient alone. Roles are cheap and coarse: they cannot express
 "the admin may reopen the case, but only while it is still in draft". Policies are
@@ -34,7 +34,7 @@ in the alternative.
                  authorize(subject, action, resource)
                                 │
                     ┌───────────▼───────────┐
-                    │   RolePermissionGate  │  (Phase 07)
+                    │   RolePermissionGate  │
                     └───────────┬───────────┘
               deny ─────────────┤
               (final)           │ grant / no-match

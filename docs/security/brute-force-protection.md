@@ -7,7 +7,7 @@ decides whether a gate exists at all.
 ## The problem the existing lockout does not cover
 
 `Credential.recordFailedAttempt` already counts consecutive failures and locks
-the row when it reaches the threshold (Issue 067). That is the right mechanism
+the row when it reaches the threshold. That is the right mechanism
 for a _known_ account, and it stays load-bearing. It has three blind spots, and
 they are the three an attacker actually selects for:
 

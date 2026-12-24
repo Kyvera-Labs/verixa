@@ -9,10 +9,10 @@ mitigated, and where accepted risks remain.
 
 The credential system consists of four user-initiated flows:
 
-- **Registration** (Phase 06): Creating an account with an email and password.
-- **Email verification** (Phase 06): Proving control of the registered email.
-- **Login** (Phase 04): Authenticating by email and password.
-- **Password reset** (Phase 08): Recovering an account by email, issuing a new
+- **Registration**: Creating an account with an email and password.
+- **Email verification**: Proving control of the registered email.
+- **Login**: Authenticating by email and password.
+- **Password reset**: Recovering an account by email, issuing a new
   password.
 
 All flows use expiring, single-use, hashed tokens. Login and reset issue
@@ -60,17 +60,17 @@ the login endpoint.
 
 **Mitigation:**
 
-- **Argon2id with OWASP minimum parameters** (Issue 061): Password hashing
+- **Argon2id with OWASP minimum parameters**: Password hashing
   uses Argon2id at 19 MiB memory, 2 time costs, 1 parallelism — OWASP's
   recommended floor. This raises the cost per guess from microseconds to
   50–250 milliseconds, reducing a GPU with 10,000 cores from "billions of
   guesses per second" to "thousands per second." Over a database of
   100,000 users, an attack that would have taken 30 seconds now takes a
   year.
-- **Transparent rehashing on login** (Issue 061): As hardware improves and
+- **Transparent rehashing on login**: As hardware improves and
   parameters rise, existing hashes are upgraded when their owner logs in.
   Passwords migrate gradually rather than staying at old strength forever.
-- **Account lockout with exponential backoff** (Issue 067): After 5
+- **Account lockout with exponential backoff**: After 5
   consecutive failures, lockout starts at 1 minute and doubles (capped at 1
   hour). A patient offline attack doesn't exist — the database is already
   compromised. An online attack of 5 guesses per account per day becomes
@@ -82,8 +82,7 @@ the login endpoint.
 
 **Residual risk:** An attacker with 10,000 GPU cores and a stolen database
 containing 1,000,000 users _eventually_ cracks a small percentage of passwords
-(most users choose weak ones). This is accepted — password strength policy
-(Issue 062) mitigates this further but cannot eliminate it. The most practical
+(most users choose weak ones). This is accepted — password strength policy mitigates this further but cannot eliminate it. The most practical
 defense remains account lockout for online attacks and not leaking databases
 for offline attacks.
 
@@ -151,11 +150,11 @@ attacker who achieved database compromise via SQL injection or similar.
 
 **Mitigation:**
 
-- **Hashing instead of encryption** (Issue 061): Passwords are hashed, not
+- **Hashing instead of encryption**: Passwords are hashed, not
   encrypted. A hash is one-way; you cannot reverse or modify it to produce a
   known plaintext. An attacker who modifies a hash has corrupted it, not
   replaced it with something useful.
-- **Self-describing hash format** (Issue 061): The PHC format
+- **Self-describing hash format**: The PHC format
   `$argon2id$v=19$m=19456,t=2,p=1$...` includes the algorithm and parameters.
   If an attacker replaces a hash with one computed at weaker parameters, the
   next login will reject it (the hash cannot be verified with the wrong
@@ -211,7 +210,7 @@ the user logs out.
 tokens that persist beyond the login response. The login endpoint returns a
 user object but no session token or refresh token.
 
-**Mitigation (Phase 05):** To be addressed in token-storage and session-management work.
+**Mitigation:** To be addressed in token-storage and session-management work.
 
 ---
 
@@ -244,19 +243,19 @@ endpoint.
 
 **Mitigation:**
 
-- **Identical error message and HTTP status for all failures** (Issue 064):
+- **Identical error message and HTTP status for all failures**:
   All six failure modes (no account, malformed email, no password credential,
   wrong password, suspended account, locked credential) return HTTP 401,
   code `AUTHENTICATION_FAILED`, message `Invalid email or password.`, with
   no field-level errors. The message is identical regardless of which failure
   occurred.
-- **Decoy hash verification for missing users** (Issue 064): When no credential
+- **Decoy hash verification for missing users**: When no credential
   is found for the email, the system verifies the submitted password against a
   **decoy hash** instead of returning immediately. The decoy is a genuine
   Argon2id hash of a password nobody holds, computed by the same hasher at the
   same cost parameters. Both code paths (real user, wrong password vs. missing
   user, decoy hash) perform exactly one hash verification.
-- **Lockout check before password verification** (Issue 067): The one place
+- **Lockout check before password verification**: The one place
   where a timing difference is unavoidable is the lockout check, which happens
   before hashing. Locked credentials are rejected immediately (fast path).
   However, a decoy hash verification also runs on the locked path, so the fast
@@ -270,8 +269,7 @@ analysis." The claim made here is narrower: **the obvious order-of-magnitude
 difference (2ms lookup vs. 60ms hash) is gone.** An attacker trying to
 distinguish the two with a local network tap or local process will see a
 noisy signal rather than a clear gap. Attacks that remain are addressed from
-the other side: account lockout (5-attempt threshold) and rate limiting
-(Phase 15) make the volume of login attempts an enumeration attack needs
+the other side: account lockout (5-attempt threshold) and rate limiting make the volume of login attempts an enumeration attack needs
 impractical regardless of what each one leaks.
 
 ---
@@ -291,14 +289,14 @@ recipient's inbox, or to time the request against typical mail delivery.
 
 **Mitigation:**
 
-- **Unconditional success response** (Issue 069): The password reset endpoint
+- **Unconditional success response**: The password reset endpoint
   always returns "If an account with that email exists, we've sent a reset
   link" regardless of whether the account actually exists. A client cannot
   distinguish success from failure.
-- **No timing-based detection** (Issue 069): The response is fast regardless;
+- **No timing-based detection**: The response is fast regardless;
   it does not block on sending mail. (Actual mail delivery is Phase 14 and
   uses a queue, so it is not on the request path.)
-- **Verification moves to email channel** (Issue 069): Confirming which address
+- **Verification moves to email channel**: Confirming which address
   has an account happens over email, not HTTP. Only someone who controls the
   mailbox learns the actual answer.
 
@@ -324,7 +322,7 @@ list of known (email, password) pairs from another service's database.
 
 **Mitigation:**
 
-- **Account lockout with exponential backoff** (Issue 067): After 5 consecutive
+- **Account lockout with exponential backoff**: After 5 consecutive
   failed attempts, the credential locks for 1 minute. Each subsequent attempt
   doubles the lockout (capped at 1 hour). An attacker can make 5 guesses per
   account per day (at 1 minute lockout), which is impractical for testing
@@ -334,7 +332,7 @@ list of known (email, password) pairs from another service's database.
   endpoint will rate-limit by source IP, making it hard for an attacker to
   distribute attacks across the internet. A single IP that attempts thousands
   of logins will be throttled.
-- **Password strength and breach-list checking** (Issue 062): Passwords are
+- **Password strength and breach-list checking**: Passwords are
   checked against a breach list (e.g., HIBP) and must meet minimum length
   requirements. Common passwords are rejected at registration time, so there
   is a smaller target surface for stuffing attacks. (Not a direct defense
@@ -408,10 +406,10 @@ after the user has already used the reset.
 
 **Mitigation:**
 
-- **Single-use tokens** (Issue 069): Each token can be used once. After use,
+- **Single-use tokens**: Each token can be used once. After use,
   it is marked consumed and cannot be used again. An attacker cannot replay
   the same token.
-- **Revoke outstanding tokens on new issue** (Issue 069): Issuing a new reset
+- **Revoke outstanding tokens on new issue**: Issuing a new reset
   token revokes all existing ones. If the user requests reset twice, the
   attacker cannot use the first token.
 
@@ -428,7 +426,7 @@ what the user does within it.
 
 **Current state:** Not applicable; Phase 04 does not issue sessions.
 
-**Mitigation (Phase 05):** To be addressed in session-management work.
+**Mitigation:** To be addressed in session-management work.
 
 ---
 
@@ -449,17 +447,17 @@ endpoint and a target email address.
 
 **Mitigation:**
 
-- **Exponential backoff with a ceiling** (Issue 067): After 5 consecutive
+- **Exponential backoff with a ceiling**: After 5 consecutive
   failures, lockout starts at 1 minute, then doubles (2 min, 4 min, 8 min,
   etc.) up to a 1-hour ceiling. Crucially, the lockout **expires
   automatically** — it is a timestamp field, not a flag that needs clearing.
   An attacker cannot lock an account indefinitely; after 1 hour, the account
   is available again.
-- **Successful login resets the counter** (Issue 067): A correct password
+- **Successful login resets the counter**: A correct password
   entry clears the failure counter and resets lockout. A user who knows their
   password and succeeds (or waits for the hour to expire) can always regain
   access.
-- **Password reset as recovery** (Issue 069): A user who is locked out and
+- **Password reset as recovery**: A user who is locked out and
   cannot remember their password can use the reset endpoint to set a new one,
   bypassing the lockout entirely. This is the escape hatch.
 
@@ -490,7 +488,7 @@ target email address and access to the reset/verify endpoints.
 
 **Mitigation (Partial — Phase 15):**
 
-- **Token revocation on new issue** (Issue 069): Requesting a new reset email
+- **Token revocation on new issue**: Requesting a new reset email
   invalidates the previous one. If the attacker has sent 10 emails, only the
   latest token is useful. This doesn't stop the flooding, but it limits the
   attacker's benefit.
@@ -521,14 +519,14 @@ addresses and the login endpoint.
 
 **Mitigation:**
 
-- **Lockout check before hashing** (Issue 067): The credential's lockout state
+- **Lockout check before hashing**: The credential's lockout state
   is checked before performing hash verification. A locked credential is
   rejected immediately (microseconds) without spending CPU on hashing. An
   attacker who hits the same account repeatedly will fall into lockout and
   their attempts will be fast (costing less resources) rather than expensive.
   This converts a CPU exhaustion attack into a storage and memory exhaustion
   attack, which is more defensible.
-- **Decoy hash on fast path** (Issue 064): Missing users still run a hash
+- **Decoy hash on fast path**: Missing users still run a hash
   verification. An attacker cannot reduce CPU load by targeting non-existent
   emails. Every request pays the cost.
 - **Rate limiting** (Phase 15, not yet complete): IP-based and email-based
@@ -564,7 +562,7 @@ out all other sessions." If sessions survive the reset, the reset failed.
 exists (`ConfirmPasswordReset` calls `sessionRevoker.revoke()`) but the
 implementation is `NoSessionsRevoker`, which does nothing.
 
-**Mitigation (Phase 05):** Actual session revocation will be implemented when
+**Mitigation:** Actual session revocation will be implemented when
 sessions are introduced. The call site is in place so session revocation can be
 plugged in without changing the credential flow.
 
@@ -618,7 +616,7 @@ out exponential backoff).
 The tradeoff is that the system cannot detect enumeration timing attacks under
 statistical analysis. That's accepted because the _obvious_ attacks (local
 network, same process) are neutered, and the statistical attacks require rate
-limiting to defeat anyway (Phase 15).
+limiting to defeat anyway.
 
 ### 2. **Tokens are secrets, treated like passwords.**
 
@@ -642,7 +640,7 @@ accepted because the alternative (an enumeration oracle) is worse.
 Success, by contrast, is rich. Confirming a token tells the client exactly why
 it failed (expired vs. used vs. invalid token) because if you made it this far,
 you control the mailbox and there is nothing left to enumerate. Authorization
-failures (Phase 07) will be similarly rich because those are the privilege
+failures will be similarly rich because those are the privilege
 boundaries the system intends to be explicit.
 
 The rule is simple: a boundary where the attacker cannot legitimately prove
@@ -669,7 +667,7 @@ This threat model assumes:
 - **Argon2 implementation is correct.** Verixa uses the reference implementation
   via the `argon2` Node.js binding. Bugs in the library would bypass these
   defenses.
-- **The system will eventually implement rate limiting (Phase 15).** Several
+- **The system will eventually implement rate limiting.** Several
   mitigations — especially for credential stuffing and mail bombing —
   rely on Phase 15's rate limiting to be fully effective. Until then, there
   are known gaps (bounded by account lockout and token expiry, but incomplete).
