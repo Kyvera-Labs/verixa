@@ -2,8 +2,6 @@
 
 Verixa delivers operational observability across three core pillars: structured logging, Prometheus metrics, and OpenTelemetry distributed tracing. This guide documents the design rationale, contracts, and usage patterns for the metrics and tracing infrastructure introduced in Phase 18 (Issues 347, 348, 349, and 352).
 
----
-
 ## 1. Architecture Overview: The Observability Seam
 
 Telemetry code (recording counters, measuring durations, setting gauge levels) lives alongside domain rules and application use cases. However, coupling domain or HTTP handlers directly to concrete monitoring vendors (such as `prom-client`, DataDog, or CloudWatch) violates hexagonal architecture and creates high vendor lock-in.
@@ -30,8 +28,6 @@ Verixa resolves this by introducing the **Metrics Port** (`MetricsRecorder`) in 
 └───────────────────────┘  └───────────────────────┘  └────────────────────────┘
 ```
 
----
-
 ## 2. Metrics Port Abstraction (`MetricsRecorder`)
 
 Located at `packages/observability/application/ports/metrics.ts`.
@@ -50,8 +46,6 @@ Located at `packages/observability/application/ports/metrics.ts`.
 - **Swappability**: Replacing the metrics collector from Prometheus to OpenTelemetry Metrics or AWS CloudWatch Embedded Metric Format requires changing only one file at the composition root.
 
 > **Design Decision & Rejected Alternative:** We rejected exporting a global singleton function (e.g., `metrics.increment(...)`) directly into use cases. Global singletons hide dependencies, create state leakage between parallel test executions in Vitest, and make it impossible to run multiple instances of the API with isolated registries in the same process.
-
----
 
 ## 3. Prometheus Adapter (`PrometheusMetricsRecorder`)
 
@@ -101,8 +95,6 @@ recorder.incrementCounter("verixa_events_total", {
 });
 ```
 
----
-
 ## 4. HTTP Request Metrics Middleware
 
 Located at `apps/api/src/plugins/http-metrics.ts` and re-exported at `apps/api/plugins/http-metrics.ts`.
@@ -150,8 +142,6 @@ onResponse Hook:
   ├─ recordHistogram("verixa_http_request_duration_seconds", duration, { method, route, status_class })
   └─ incrementCounter("verixa_http_requests_total", 1, { method, route, status_class })
 ```
-
----
 
 ## 5. OpenTelemetry Bootstrap
 
@@ -202,7 +192,7 @@ docker compose -f infra/docker/docker-compose.observability.yml up
 
 ## 6. Pillars Cross-Linking: Correlation ID & Trace ID Linkage
 
-Located at `packages/observability/infrastructure/request-context.ts` and `apps/api/src/plugins/request-context.ts` (Issue 355 / #467).
+Located at `packages/observability/infrastructure/request-context.ts` and `apps/api/src/plugins/request-context.ts`.
 
 ### The Three Pillars Disconnection Problem
 
@@ -387,11 +377,9 @@ One JSON object per line is only half of what makes logs searchable. If the same
 
 > **Rejected alternatives:** _dropping unknown fields at runtime_ loses the detail someone was trying to record, and only shows up during an incident. _Restricting the logger's TypeScript type_ does not reach `request.log`, whose type belongs to Fastify, and would not stop a spread.
 
----
-
 ## 7. Health Check System & Dependency Probes
 
-Located at `packages/observability/application/health-check-registry.ts` and `apps/api/src/routes/health.ts` (Issue 358 / #470).
+Located at `packages/observability/application/health-check-registry.ts` and `apps/api/src/routes/health.ts`.
 
 ### Liveness vs. Readiness Probes
 
@@ -427,11 +415,9 @@ const report = await registry.check();
 - When all dependencies succeed: HTTP 200 OK.
 - When any dependency fails or exceeds the timeout (e.g. 3000ms): HTTP 503 Service Unavailable with details specifying the degraded service and error message.
 
----
-
 ## 8. Composition Root Wiring & Environment Tiers
 
-Located at `apps/api/src/composition/observability.ts` and `apps/api/src/composition-root.ts` (Issue 360 / #472).
+Located at `apps/api/src/composition/observability.ts` and `apps/api/src/composition-root.ts`.
 
 Cross-cutting infrastructure must be instantiated once at the composition root and injected into application services.
 
@@ -446,8 +432,6 @@ Cross-cutting infrastructure must be instantiated once at the composition root a
 | **`/metrics`**    | Served only when `METRICS_ENABLED=true`        | Not served                                |
 
 For a step-by-step tutorial on adding observability to a new service following Verixa conventions, see [Tutorial: Adding Observability to a Service](./tutorials/adding-observability-to-a-service.md).
-
----
 
 ## 9. Log Level Operations
 

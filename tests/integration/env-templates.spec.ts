@@ -28,7 +28,7 @@ function parseEnvFile(content: string): Record<string, string> {
   return result;
 }
 
-describe("Environment Configuration Templates (Issue 390)", () => {
+describe("Environment Configuration Templates", () => {
   const templateFiles = [
     ".env.example",
     ".env.test.example",
@@ -45,7 +45,7 @@ describe("Environment Configuration Templates (Issue 390)", () => {
         expect(stat.isFile()).toBe(true);
       });
 
-      it("contains a header cross-referencing docs/guides/deployment.md (Issue 389)", async () => {
+      it("contains a header cross-referencing docs/guides/deployment.md", async () => {
         const content = await fs.readFile(filePath, "utf-8");
         expect(content).toContain("docs/guides/deployment.md");
       });

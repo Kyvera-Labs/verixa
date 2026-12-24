@@ -15,7 +15,7 @@ permissions:
 jobs:
   ci:
     # Node: the active LTS, 22, matching `engines.node: ">=24.0.0"` in
-    # package.json (Issue 361 / #473). Deliberately not a one-entry matrix:
+    # package.json. Deliberately not a one-entry matrix:
     # GitHub appends matrix values to the check name (`ci (22)`), even with an
     # explicit `name:`, and branch protection requires a check named `ci`.
     # To test a second LTS, add the matrix back and update the required checks
@@ -27,7 +27,7 @@ jobs:
     #   pnpm store on `pnpm-lock.yaml` hash (~5-15s warm vs ~60-90s cold).
     runs-on: ubuntu-latest
     services:
-      # Backs tests/integration/database.spec.ts (Issue 041) — a real
+      # Backs tests/integration/database.spec.ts — a real
       # Postgres, not a mock, so "can the app actually reach a database"
       # is answered by an actual TCP-level connection, not an assumption.
       # GitHub Actions runs service containers alongside the job on the
@@ -47,7 +47,7 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 5
-      # Backs the sessions revocation deny-list integration tests (Issue 088) —
+      # Backs the sessions revocation deny-list integration tests —
       # a real Redis, so "does revoke/isRevoke/TTL-expiry behave against the
       # actual store" is answered by the store, not a fake. Same rationale and
       # localhost reachability as the Postgres service above.
@@ -83,7 +83,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Issue 215. Runs before the install it guards, and deliberately invoked
+      # Runs before the install it guards, and deliberately invoked
       # as `node` rather than `pnpm run check:lockfile`: the gate has to work on
       # a tree that has never been installed, so it takes no dependencies, no
       # package-manager setup and no build. It is also the first thing to fail
@@ -110,14 +110,11 @@ jobs:
       # Proves the migration pipeline actually works end to end against a
       # real Postgres: Prisma connects using DATABASE_URL, creates its
       # _prisma_migrations tracking table, and applies every migration in
-      # order. There are no migrations yet (no models until Issue 043), so
-      # today this verifies the wiring rather than any schema — which is
-      # exactly what Issue 042 is for. It starts catching real regressions
-      # the moment the first table lands.
+      # order, so a migration that fails on an empty database fails here.
       - name: Verify migrations apply to a fresh database
         run: pnpm db:migrate:deploy
 
-      # Schema hygiene (Issue 058). `validate` catches a schema that isn't
+      # Schema hygiene. `validate` catches a schema that isn't
       # legal Prisma; `format --check` keeps the file from drifting into
       # whatever each contributor's editor does.
       - name: Validate Prisma schema
@@ -172,7 +169,7 @@ jobs:
           path: docs/api/*.json
           retention-days: 30
 
-      # Issue 389: Environment configuration matrix sync check.
+      # Environment configuration matrix sync check.
       # Verifies that docs/guides/deployment.md stays in exact sync with
       # packages/config/schema.ts so new variables are never added without
       # being classified by secret status and environment source.
@@ -192,7 +189,7 @@ jobs:
         run: pnpm typecheck:ci
 
       # The same tests `pnpm test` runs, split into the two suites the
-      # performance budget tracks (Issue 415) and timed from outside, so the
+      # performance budget tracks and timed from outside, so the
       # budget measures what a contributor waits for, not summed per-test
       # durations. Each step still fails on a failing test: `measure` passes
       # the command's exit code through. See
@@ -238,7 +235,7 @@ jobs:
             test-duration-report.json
           if-no-files-found: ignore
           retention-days: 30
-      # Issue 414: Flaky test quarantine audit.
+      # Flaky test quarantine audit.
       # Scans the test suites to ensure no @quarantine tags have reached their
       # time-boxed expiration date. If a quarantined test's deadline has elapsed,
       # this step fails CI so the test must either be fixed or explicitly re-scoped.
@@ -253,21 +250,20 @@ jobs:
       - name: Identity coverage gate
         run: pnpm --filter @verixa/identity run test:coverage
 
-      # Same pattern applied to packages/sessions (Issue 097): session and
+      # Same pattern applied to packages/sessions: session and
       # token logic is among the highest-stakes code in the system, so it's
       # held to the same enforced floor as identity rather than trusted to
       # `pnpm test` alone.
       - name: Sessions coverage gate
         run: pnpm --filter @verixa/sessions run test:coverage
       # packages/credentials is the second fully-built bounded context,
-      # following the Phase 02 coverage-gate pattern established in Issue 037.
+      # held to the same per-package coverage gate as packages/sessions.
       # Enforced separately from the plain `pnpm test` above to keep coverage
       # collection overhead isolated to contexts that require it.
       - name: Credentials coverage gate
         run: pnpm --filter @verixa/credentials run test:coverage
 
-      # packages/audit is the third context under the Phase 02 coverage-gate
-      # pattern (Issue 037), applied in Issue 197. The floor matters more here
+      # packages/audit is held to the same per-package coverage gate. The floor matters more here
       # than anywhere else in the monorepo: this is the code that decides
       # whether tampering is *detectable*, and an untested branch in chain
       # verification is a security property that silently does not hold. The
@@ -284,24 +280,24 @@ jobs:
       - name: Verification coverage gate
         run: pnpm --filter @verixa/verification run test:coverage
 
-      # packages/rate-limiting implements Phase 15 rate limiting and abuse
+      # packages/rate-limiting implements rate limiting and abuse
       # prevention. Held to an enforced coverage floor (vitest.config.ts)
-      # following the Issue 037 pattern (Issue 298 / #312).
+      # like the contexts above.
       - name: Rate limiting coverage gate
         run: pnpm --filter @verixa/rate-limiting run test:coverage
 
       # packages/compliance holds the code behind data export, erasure and
       # retention enforcement, where an untested branch is a regulatory
       # failure (data kept past its retention period, an erasure that
-      # silently does nothing), not only a functional one. Same Issue 037
-      # pattern as the contexts above; the floor lives in
-      # packages/compliance/vitest.config.ts (Issue 479).
+      # silently does nothing), not only a functional one. Same gate as the
+      # contexts above; the floor lives in
+      # packages/compliance/vitest.config.ts.
       - name: Compliance coverage gate
         run: pnpm --filter @verixa/compliance run test:coverage
 
   # Verifies the *other* database strategy. The `ci` job above points
   # TEST_DATABASE_URL at a service container, so it never exercises the
-  # Testcontainers path in database-harness.ts (Issue 047). This job
+  # Testcontainers path in database-harness.ts. This job
   # deliberately omits TEST_DATABASE_URL, forcing the harness to start its own
   # ephemeral Postgres via Docker — otherwise that code would ship untested
   # and only fail for a contributor running tests without compose up.
@@ -651,7 +647,7 @@ jobs:
           fi
           echo "no npm, npx, corepack or node headers in the image"
 
-      # Issue 216: source maps are the original TypeScript, a `*.spec.js` is an
+      # source maps are the original TypeScript, a `*.spec.js` is an
       # executable description of every assumption the test suite makes about the
       # code, and `pnpm deploy` copies each workspace package directory whole —
       # so `apps/api/src/**`, every package's `domain/` tree and the last test
@@ -764,7 +760,7 @@ jobs:
         if: always()
         run: docker rm -f verixa-api-drill || true
 
-  # Docs-as-code (Issue 422): the VitePress site under docs/ is built on every
+  # Docs-as-code: the VitePress site under docs/ is built on every
   # push, so a broken docs link fails CI the same way a broken import does.
   #
   # `ignoreDeadLinks` is off in docs/.vitepress/config.ts, so a link to a page
@@ -808,7 +804,7 @@ jobs:
           path: docs/.vitepress/dist/
           retention-days: 14
 
-  # Issue 385 / #497. The `docker` job builds the image; this job proves the
+  # The `docker` job builds the image; this job proves the
   # *overlay* actually produces a production topology when combined with the
   # dev file. Resolving the config first catches merge mistakes (a surviving
   # source bind-mount or dev port) before spending minutes on an image build.
@@ -856,7 +852,7 @@ jobs:
         if: always()
         run: docker compose -f docker-compose.yml -f docker-compose.prod.yml down --volumes || true
 
-  # README quickstart smoke test (Issue 421). Runs the quickstart a newcomer
+  # README quickstart smoke test. Runs the quickstart a newcomer
   # follows (install, Postgres from docker-compose.yml, migrations, `pnpm dev`)
   # and then one real auth flow, register then log in, failing on any non-2xx.
   #
@@ -889,7 +885,7 @@ jobs:
         if: always()
         run: docker compose down -v
 
-  # Issue 386 / #498. This is a restore drill, not a file-existence check:
+  # This is a restore drill, not a file-existence check:
   # seed data, back it up, recreate the containers without their volumes to
   # prove the data was really in the named volumes, then destroy the volumes
   # and restore from the dumps. A backup that was never restored is a guess.
@@ -975,7 +971,7 @@ jobs:
         if: always()
         run: docker compose -f docker-compose.yml -f docker-compose.prod.yml down --volumes || true
 
-  # Issue 387 / #499. Uses the same nginx.conf as production with a stub API,
+  # Uses the same nginx.conf as production with a stub API,
   # so a redirect or handshake regression in the shipped config fails here.
   compose-tls-smoke:
     runs-on: ubuntu-latest

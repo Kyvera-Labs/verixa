@@ -1,4 +1,4 @@
-# Grafana datasource provisioning (Issue 359 / #471).
+# Grafana datasource provisioning.
 # Automatically connects Grafana to the local Prometheus instance on startup so
 # dashboards load populated with live metrics without manual UI configuration.
 apiVersion: 1

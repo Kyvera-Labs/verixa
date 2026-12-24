@@ -1,6 +1,6 @@
 # Admin Listing Load Test Results
 
-Evidence for Issue #406 (roadmap 452). The Phase 16 admin and governance listing routes combine
+Evidence for Issue #406. The Phase 16 admin and governance listing routes combine
 pagination, filtering, and permission checks, which makes them the most database- and
 authorization-intensive read paths in the system. This report compares the route work with
 permission caching and batched reads enabled against the same routes with both optimizations

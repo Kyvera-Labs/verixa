@@ -4,8 +4,6 @@ This document records the security reasoning behind the governance context (`pac
 
 Companion documents: `docs/security/threat-model-audit.md` (why the audit log is append-only), `docs/security/audit-log-integrity.md`, and the retention seam described in `packages/audit/application/ports/retention-policy.ts`.
 
----
-
 ## Why audit deletion is structurally disallowed
 
 Retention enforcement is a deletion engine. Pointed at the wrong thing it is also the most direct way to destroy evidence: a job that is allowed to delete audit records can erase the trail of whatever it was asked to clean up after.

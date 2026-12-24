@@ -9,7 +9,7 @@ import {
   routePolicyConfigSchema,
 } from "./rate-limit-policy.js";
 
-describe("RateLimitPolicy (Issue 315 / 284)", () => {
+describe("RateLimitPolicy", () => {
   describe("route normalization", () => {
     it("normalizes HTTP method and paths to route keys", () => {
       expect(normalizeRouteName("POST /api/auth/login")).toBe("login");

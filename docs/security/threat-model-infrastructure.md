@@ -123,7 +123,7 @@ Crossings that matter, in the order an attacker meets them:
   supposed to protect credentials is skipped.
 - **Mitigation:** `TRUST_PROXY` defaults to `false` and is not inferred; the
   setting is documented as a statement about network topology in
-  `docs/security/tls-enforcement.md` (Issue 213). The redirect itself is
+  `docs/security/tls-enforcement.md`. The redirect itself is
   implemented in `apps/api/src/plugins/security-headers.ts`.
 - **Verification:** `tests/integration/security-headers.spec.ts` — "ignores a
   forged X-Forwarded-Proto when no proxy is trusted", "does not redirect an
@@ -179,7 +179,7 @@ Crossings that matter, in the order an attacker meets them:
   advisories in production dependencies, with a maintained, dated exception
   process (Issue 207, `.github/workflows/dependency-scan.yml`,
   `infra/ci/security-exceptions.json`); the lockfile is committed and checked
-  against every manifest, and an SBOM is generated per release (Issue 215).
+  against every manifest, and an SBOM is generated per release.
 - **Verification:** `tests/ci/dependency-scan.spec.ts` — the gate fires on the
   intentionally vulnerable fixture and honours an unexpired exception;
   `tests/ci/lockfile-integrity.spec.ts` — the lockfile gate.
@@ -208,8 +208,8 @@ Crossings that matter, in the order an attacker meets them:
   on a deliberately vulnerable fixture; `pnpm lint` runs the same ruleset in CI.
 - **Status:** mitigated
 - **Residual risk:** Pattern matching, not dataflow. A value that reaches a sink
-  through a helper is not followed; the injection review (Issue 210) and the pen
-  test (Issue 217) cover that class.
+  through a helper is not followed; the injection review and the pen
+  test cover that class.
 
 #### INFRA-T-3: Build or release chain tampering with no advisory to catch it
 
@@ -225,7 +225,7 @@ Crossings that matter, in the order an attacker meets them:
   from the reviewed source. There is no signature to check and no advisory to
   match.
 - **Impact:** A widely deployed artifact that contains code no reviewer saw.
-- **Mitigation:** None complete. The lockfile gate and SBOM (Issue 215) make the
+- **Mitigation:** None complete. The lockfile gate and SBOM make the
   graph reviewable and reproducible; actions are pinned to major versions and
   the workflow set is small.
 - **Verification:** none for the provenance property itself. The SBOM tests
@@ -254,7 +254,7 @@ Crossings that matter, in the order an attacker meets them:
   audit log alone which posture was live at what time.
 - **Mitigation:** Partially covered by the audit context's integrity work
   (Issue 195, `docs/security/audit-log-integrity.md`) and the incident-response
-  runbook (Issue 218). Deployment-time posture logging is not implemented.
+  runbook. Deployment-time posture logging is not implemented.
 - **Verification:** none for the posture-history property; the runbook records
   the manual process.
 - **Status:** open
@@ -332,7 +332,7 @@ Crossings that matter, in the order an attacker meets them:
 - **Residual risk:** Everything above reduces blast radius; none of it prevents a
   process with code execution from reading its own environment. The honest
   control is minimizing what the process can reach (least privilege) and
-  detecting the compromise (Issue 218).
+  detecting the compromise.
 
 ### Denial of service
 
@@ -462,5 +462,5 @@ trust-boundary threat model covering the new network path.
 - [Dependency Scanning](dependency-scanning.md) — Issue 207.
 - [Static Analysis](static-analysis.md) — Issue 208.
 - [Container Hardening](container-hardening.md) — Issue 216.
-- [Incident Response Runbook](incident-response-runbook.md) — what happens after
+- [Incident Response Runbook](../runbooks/security-incident-response.md) — what happens after
   one of these is detected.

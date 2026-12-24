@@ -117,7 +117,7 @@ interface SeedRow {
  */
 const available = await databaseAvailability();
 
-describe.skipIf(!available)("PrismaSessionRepository (Issue 083)", () => {
+describe.skipIf(!available)("PrismaSessionRepository", () => {
   let prisma: PrismaClient;
   let databaseName: string;
   const createdSessionIds: string[] = [];

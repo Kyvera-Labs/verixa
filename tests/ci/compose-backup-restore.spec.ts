@@ -29,7 +29,7 @@ afterEach(() => {
   }
 });
 
-describe("Production backup and restore (Issue 386 / #498)", () => {
+describe("Production backup and restore", () => {
   it("dumps Postgres and Redis from the running containers into separate files", async () => {
     const directory = tempDirectory();
     const calls: Array<{ argv: string[]; outputFile?: string }> = [];

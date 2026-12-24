@@ -7,7 +7,7 @@ import { handleApiError } from "../http/error-response.js";
 
 import { registerAuthRoutes } from "./auth.js";
 
-describe("POST /request-verification-email (Issue 226 / #167)", () => {
+describe("POST /request-verification-email", () => {
   let app: FastifyInstance;
   const requestEmailVerification = vi.fn(async () => {});
   const recordEvent = vi.fn(async () => {});

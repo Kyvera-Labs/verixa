@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Restores a dump created by db-backup.sh (Issue 057).
+# Restores a dump created by db-backup.sh.
 #
 #   pnpm db:restore                 -> restores the most recent dump
 #   pnpm db:restore my-label        -> restores backups/my-label.dump

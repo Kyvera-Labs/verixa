@@ -1,13 +1,11 @@
 # Policy Simulation: Dry-Running a Policy Before Publishing It
 
-This document describes `policy-simulate`, the tool behind Issue 155 (roadmap 155): why a
+This document describes `policy-simulate`, the tool behind Issue 155: why a
 policy needs the same testing discipline as code, what the fixture format is, and which
 alternatives were rejected. It is the tooling counterpart to
 [authorization-model.md](../../security/authorization-model.md) (the composition the fixtures
 exercise) and [policy-cache.md](../../security/policy-cache.md) (the cache the simulator
 deliberately does not use).
-
----
 
 ## Why policies need tests
 
@@ -32,7 +30,7 @@ the effect its author _believes_ the policy should produce — then reports the 
 - **It is not a decision endpoint.** The simulator never asks "is this subject allowed"; it
   asks "what would this policy decide for this context", with no subject row, no resource row
   and no database behind it. That is what makes it usable on a laptop and in CI.
-- **It is not a cache consumer.** A simulation must not go through `PolicyCache` (Issue 154).
+- **It is not a cache consumer.** A simulation must not go through `PolicyCache`.
   A cached decision is correct for a live request whose policy version is current; for a dry
   run it would mean the tool reports the _previous_ generation's answer, and a policy author
   would see "PASS" for the version they just replaced. The engine port is therefore

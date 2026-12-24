@@ -44,23 +44,20 @@ export function createObservabilityComponents(
   const env = options.environment ?? process.env["NODE_ENV"] ?? "development";
   const isTest = env === "test";
 
-  // 1. OpenTelemetry SDK bootstrap: disabled in test to keep CI output clean
   // Tracing is not started here yet: the OpenTelemetry bootstrap on main
   // (bootstrapOtel, #592) must run before instrumented modules load, which a
   // composition-time call cannot guarantee. See docs/guides/observability.md.
 
-  // 2. Metrics recorder: callers can inject a recorder, or defaults to Prometheus/Noop
+  // An injected recorder wins; otherwise Prometheus, or a no-op recorder under test.
   const metricsRecorder =
     options.metricsRecorder ??
     (isTest ? new NoopMetricsRecorder() : new PrometheusMetricsRecorder());
 
-  // 3. Contextual structured logger with request correlation & taxonomy mixin
   const logger = createContextualLogger({
     name: options.serviceName ?? "verixa-api",
     level: options.logLevel ?? (isTest ? "silent" : "info"),
   });
 
-  // 4. Health check registry
   const healthCheckRegistry = new HealthCheckRegistry({
     defaultTimeoutMs: options.healthCheckTimeoutMs ?? 2000,
   });

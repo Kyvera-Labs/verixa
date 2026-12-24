@@ -4,16 +4,14 @@ This tutorial walks through wiring the four pillars of production observability�
 
 Every concept and architectural claim in this tutorial is backed by real code and automated tests from Phase 18 (Issues 341–360):
 
-- **Request Context Foundation (Issue 341)**: [`packages/observability/infrastructure/request-context.ts`](../../../packages/observability/infrastructure/request-context.ts) & [`packages/observability/infrastructure/request-context.spec.ts`](../../../packages/observability/infrastructure/request-context.spec.ts)
-- **Contextual Pino Logger (Issue 344)**: [`packages/observability/infrastructure/logger.ts`](../../../packages/observability/infrastructure/logger.ts) & [`packages/observability/infrastructure/logger.spec.ts`](../../../packages/observability/infrastructure/logger.spec.ts)
+- **Request Context Foundation**: [`packages/observability/infrastructure/request-context.ts`](../../../packages/observability/infrastructure/request-context.ts) & [`packages/observability/infrastructure/request-context.spec.ts`](../../../packages/observability/infrastructure/request-context.spec.ts)
+- **Contextual Pino Logger**: [`packages/observability/infrastructure/logger.ts`](../../../packages/observability/infrastructure/logger.ts) & [`packages/observability/infrastructure/logger.spec.ts`](../../../packages/observability/infrastructure/logger.spec.ts)
 - **Metrics Port & Cardinality Guards (Issue 347, 348)**: [`packages/observability/application/ports/metrics.ts`](../../../packages/observability/application/ports/metrics.ts) & [`packages/observability/infrastructure/prometheus-metrics-recorder.ts`](../../../packages/observability/infrastructure/prometheus-metrics-recorder.ts)
-- **HTTP Metrics Middleware (Issue 349)**: [`apps/api/src/plugins/http-metrics.ts`](../../../apps/api/src/plugins/http-metrics.ts) & [`apps/api/src/plugins/http-metrics.spec.ts`](../../../apps/api/src/plugins/http-metrics.spec.ts)
-- **OpenTelemetry Tracing Bootstrap (Issue 352)**: [`packages/observability/infrastructure/otel-bootstrap.ts`](../../../packages/observability/infrastructure/otel-bootstrap.ts) & [`apps/api/src/instrumentation.ts`](../../../apps/api/src/instrumentation.ts)
-- **Correlation ID ↔ Trace ID Linkage (Issue 355 / #467)**: [`apps/api/src/plugins/request-context.ts`](../../../apps/api/src/plugins/request-context.ts) & [`apps/api/src/http/error-response.ts`](../../../apps/api/src/http/error-response.ts)
-- **Health Check Registry & Readiness Probes (Issue 358 / #470)**: [`packages/observability/application/health-check-registry.ts`](../../../packages/observability/application/health-check-registry.ts) & [`apps/api/src/routes/health.ts`](../../../apps/api/src/routes/health.ts)
-- **Composition Root Wiring (Issue 360 / #472)**: [`apps/api/src/composition/observability.ts`](../../../apps/api/src/composition/observability.ts) & [`apps/api/src/composition-root.ts`](../../../apps/api/src/composition-root.ts)
-
----
+- **HTTP Metrics Middleware**: [`apps/api/src/plugins/http-metrics.ts`](../../../apps/api/src/plugins/http-metrics.ts) & [`apps/api/src/plugins/http-metrics.spec.ts`](../../../apps/api/src/plugins/http-metrics.spec.ts)
+- **OpenTelemetry Tracing Bootstrap**: [`packages/observability/infrastructure/otel-bootstrap.ts`](../../../packages/observability/infrastructure/otel-bootstrap.ts) & [`apps/api/src/instrumentation.ts`](../../../apps/api/src/instrumentation.ts)
+- **Correlation ID ↔ Trace ID Linkage**: [`apps/api/src/plugins/request-context.ts`](../../../apps/api/src/plugins/request-context.ts) & [`apps/api/src/http/error-response.ts`](../../../apps/api/src/http/error-response.ts)
+- **Health Check Registry & Readiness Probes**: [`packages/observability/application/health-check-registry.ts`](../../../packages/observability/application/health-check-registry.ts) & [`apps/api/src/routes/health.ts`](../../../apps/api/src/routes/health.ts)
+- **Composition Root Wiring**: [`apps/api/src/composition/observability.ts`](../../../apps/api/src/composition/observability.ts) & [`apps/api/src/composition-root.ts`](../../../apps/api/src/composition-root.ts)
 
 ## 1. The Problem: The Observability Disconnection Trap
 
@@ -50,8 +48,6 @@ flowchart TD
     Ready -->|SELECT 1| DB[(PostgreSQL)]
     Ready -->|PING| Cache[(Redis)]
 ```
-
----
 
 ## 2. Step 1: Request Context & Correlation ID Foundation
 
@@ -103,8 +99,6 @@ export function getActiveTraceId(): string | undefined {
 ```
 
 > **Design Decision & Rejected Alternative:** We rejected attaching request IDs to a mutable global object or passing `req` down through domain use cases. Passing `req` directly down leaks HTTP transport concerns into pure domain models, violating the hexagonal boundary.
-
----
 
 ## 3. Step 2: Correlation ID ↔ Trace ID Linkage
 
@@ -172,8 +166,6 @@ When an error occurs, [`apps/api/src/http/error-response.ts`](../../../apps/api/
 
 This guarantees that whenever a client or partner reports an error, engineering can immediately locate both the structured logs and the OpenTelemetry trace with zero ambiguity.
 
----
-
 ## 4. Step 3: Structured Contextual Logger (`createContextualLogger`)
 
 Located in [`packages/observability/infrastructure/logger.ts`](../../../packages/observability/infrastructure/logger.ts).
@@ -222,8 +214,6 @@ Any log call—whether inside a domain service, a persistence adapter, or an HTT
 }
 ```
 
----
-
 ## 5. Step 4: The Metrics Port Seam & Prometheus Middleware
 
 Located in [`packages/observability/application/ports/metrics.ts`](../../../packages/observability/application/ports/metrics.ts) and [`apps/api/src/plugins/http-metrics.ts`](../../../apps/api/src/plugins/http-metrics.ts).
@@ -253,8 +243,6 @@ Fastify's lifecycle hooks capture the Google SRE Golden Signals:
 
 **Crucial Convention:** Always use `request.routeOptions.url` (e.g. `/v1/users/:id`), never `request.url` (`/v1/users/usr_12345`). Raw URLs cause metric cardinality explosions in time-series databases.
 
----
-
 ## 6. Step 5: Distributed Tracing Bootstrap
 
 Located in [`packages/observability/infrastructure/otel-bootstrap.ts`](../../../packages/observability/infrastructure/otel-bootstrap.ts).
@@ -266,8 +254,6 @@ OpenTelemetry auto-instrumentation works by patching modules as they load. If `h
 The bootstrap is `bootstrapOtel(otelConfigFromAppConfig(config))`: it validates the exporter, sampling and resource settings from the app config (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `OTEL_TRACES_SAMPLER_RATE`) and returns a handle to shut it down.
 
 The API does **not** start tracing yet. When it does, call the bootstrap from a small entry module loaded with `node --import` (or as the very first import of `server.ts`), so it runs before any instrumented module. With no OTLP endpoint configured, the bootstrap uses a no-op exporter, so tests and local runs make no network calls.
-
----
 
 ## 7. Step 6: Health Checks and Kubernetes Probes
 
@@ -310,8 +296,6 @@ export async function registerHealthRoutes(
   });
 }
 ```
-
----
 
 ## 8. Step 7: Composition Root Wiring
 
@@ -364,8 +348,6 @@ const app = await buildApp({
 });
 ```
 
----
-
 ## 9. Verification & Automated Quality Gates
 
 Every step of this observability foundation is guarded by strict automated tests:
@@ -377,8 +359,6 @@ Every step of this observability foundation is guarded by strict automated tests
 | **Trace Linkage**         | `pnpm --filter @verixa/api test src/plugins/request-context.spec.ts` | Validates correlation ID generation, W3C traceparent extraction, response headers, structured log mixin, and error response linkage.                   |
 | **Health Endpoints**      | `pnpm --filter @verixa/api test src/routes/health.spec.ts`           | Validates 200 OK on healthy liveness/readiness, and 503 Service Unavailable when dependency checks fail.                                               |
 | **Public API Surface**    | `pnpm --filter @verixa/observability test index.spec.ts`             | Validates that only curated ports, adapters, and registries are exposed from `@verixa/observability`.                                                  |
-
----
 
 ## 10. Summary & Checklist for New Services
 

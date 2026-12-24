@@ -91,7 +91,7 @@ describe("password reset (Issues 069 and 070)", () => {
     return delivered.rawToken;
   }
 
-  describe("requesting (Issue 069)", () => {
+  describe("requesting", () => {
     it("issues a token and sends it", async () => {
       const result = await request.execute({ email: EMAIL });
 
@@ -158,7 +158,7 @@ describe("password reset (Issues 069 and 070)", () => {
     });
   });
 
-  describe("confirming (Issue 070)", () => {
+  describe("confirming", () => {
     it("replaces the password", async () => {
       const rawToken = await issueToken();
 

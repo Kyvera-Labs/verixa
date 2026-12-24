@@ -1,6 +1,6 @@
 name: Docs CI
 
-# Dedicated docs-as-code verification gate (Issue #394 / roadmap 440).
+# Dedicated docs-as-code verification gate.
 #
 # Why a separate workflow in addition to `ci.yml`'s `docs` job:
 # 1. Required merge gate: branch protection can require `Docs CI / Docs Build & Internal Links`

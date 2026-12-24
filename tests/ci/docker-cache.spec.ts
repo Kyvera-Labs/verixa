@@ -24,7 +24,7 @@ const FIXTURE_FILES: Record<string, string> = {
   "apps/api/src/app.ts": "export const app = 1;\n",
 };
 
-describe("Docker layer cache configuration (Issue 384 / #496)", () => {
+describe("Docker layer cache configuration", () => {
   it("accepts the repository's Dockerfile and publish workflow", () => {
     const plan = analyzeCacheConfiguration(DOCKERFILE, WORKFLOW);
     expect(plan.errors).toEqual([]);

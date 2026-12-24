@@ -13,7 +13,7 @@ import {
   resolveRouteTemplate,
 } from "./http-metrics.js";
 
-describe("HTTP Metrics Middleware (Issue 349 / #461)", () => {
+describe("HTTP Metrics Middleware", () => {
   describe("utility functions", () => {
     it("getStatusCodeClass maps status codes to correct classes", () => {
       expect(getStatusCodeClass(200)).toBe("2xx");

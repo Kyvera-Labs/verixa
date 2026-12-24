@@ -302,12 +302,10 @@ export const rawEnvSchema = z.object({
    */
   TRUST_PROXY: booleanFromEnv.prefault("false"),
 
-  // ---------------------------------------------------------------------------
   // Cross-origin resource sharing — CORS policy
   //
   // `apps/api` maps these onto `@fastify/cors` in `plugins/cors.ts`; the
   // reasoning for each default lives in `docs/security/cors-policy.md`.
-  // ---------------------------------------------------------------------------
 
   /**
    * Comma-separated origins allowed to make browser requests. Empty by default, denying all
@@ -379,9 +377,7 @@ export const rawEnvSchema = z.object({
         : [],
     ),
 
-  // ---------------------------------------------------------------------------
   // OpenTelemetry OTLP exporter & sampling policy
-  // ---------------------------------------------------------------------------
 
   /**
    * Logical service name attached to emitted OpenTelemetry resource attributes.

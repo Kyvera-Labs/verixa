@@ -11,7 +11,7 @@ import {
   type CoverageBaseline,
 } from "../../infra/ci/coverage-ratchet.js";
 
-describe("coverage-ratchet (Issue 413)", () => {
+describe("coverage-ratchet", () => {
   const sampleBaseline: CoverageBaseline = {
     version: 1,
     updatedAt: "2026-11-19T00:00:00.000Z",
@@ -181,7 +181,7 @@ describe("coverage-ratchet (Issue 413)", () => {
       const result = compareCoverage(summary, sampleBaseline, { tolerance: 0.1 });
       const md = formatRatchetMarkdown(result);
 
-      expect(md).toContain("## Coverage Ratchet Summary (Issue 413)");
+      expect(md).toContain("## Coverage Ratchet Summary");
       expect(md).toContain("**All coverage ratchet gates satisfied.**");
       expect(md).toContain("| **workspace (aggregate)** |");
       expect(md).toContain("| **@verixa/identity** |");

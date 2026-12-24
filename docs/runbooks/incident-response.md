@@ -1,8 +1,6 @@
 # Incident Response Runbook
 
-This runbook guides on-call engineers and operators through identifying, triaging, and diagnosing operational incidents across Verixa services using the unified observability pillars (Issue 355 / #467, Issue 358 / #470).
-
----
+This runbook guides on-call engineers and operators through identifying, triaging, and diagnosing operational incidents across Verixa services using the unified observability pillars.
 
 ## 1. Triaging an Error from Customer Reports or Support
 
@@ -53,8 +51,6 @@ trace.id:"4bf92f3577b34da6a3ce929d0e0e4736" OR traceId:"4bf92f3577b34da6a3ce929d
    - External network calls (e.g. Stellar anchor, email webhooks).
 4. Identify which child span threw an error or exceeded latency budgets.
 
----
-
 ## 2. Health Check Degradation & Probe Failures
 
 Verixa exposes dual health endpoints for orchestrator integration:
@@ -104,8 +100,6 @@ If a new deployment rollout causes `/health/ready` to return 503 across new pods
    ```bash
    curl -s http://localhost:3000/health/ready | jq .
    ```
-
----
 
 ## 3. Investigating Metric Spikes in Prometheus
 

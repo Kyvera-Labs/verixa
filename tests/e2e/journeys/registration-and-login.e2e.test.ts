@@ -84,9 +84,7 @@ describe.skipIf(!available)(
         password: "Correct-Horse-Battery-Staple-99!",
       };
 
-      // -------------------------------------------------------------------------
-      // Step 1: Register
-      // -------------------------------------------------------------------------
+      // Register
       const registerRes = await client.request.post("/auth/register").send(userCredentials);
 
       expect(registerRes.status).toBe(201);
@@ -101,9 +99,7 @@ describe.skipIf(!available)(
 
       const userId = registerBody.id;
 
-      // -------------------------------------------------------------------------
-      // Step 2: Request & Confirm Email Verification
-      // -------------------------------------------------------------------------
+      // Request & Confirm Email Verification
       // Request verification link via container use case
       const requestVerificationResult =
         await container.credentials.requestEmailVerification.execute({
@@ -141,9 +137,7 @@ describe.skipIf(!available)(
       const updatedUser = await prisma.user.findUnique({ where: { id: userId } });
       expect(updatedUser?.status).toBe("active");
 
-      // -------------------------------------------------------------------------
-      // Step 3: Login
-      // -------------------------------------------------------------------------
+      // Login
       const loginRes = await client.request.post("/auth/login").send({
         email: userCredentials.email,
         password: userCredentials.password,
@@ -160,9 +154,7 @@ describe.skipIf(!available)(
       const refreshToken = loginBody.refreshToken!;
       const sessionId = loginBody.sessionId!;
 
-      // -------------------------------------------------------------------------
-      // Step 4: Refresh Access Token
-      // -------------------------------------------------------------------------
+      // Refresh Access Token
       const refreshRes = await client.request.post("/auth/refresh").send({ refreshToken });
 
       expect(refreshRes.status).toBe(200);
@@ -171,9 +163,7 @@ describe.skipIf(!available)(
       expect(typeof refreshBody.refreshToken).toBe("string");
       expect(refreshBody.refreshToken).not.toBe(refreshToken); // Token rotated
 
-      // -------------------------------------------------------------------------
-      // Step 5: Logout
-      // -------------------------------------------------------------------------
+      // Logout
       const logoutRes = await client.request.post("/auth/logout").send({ sessionId });
 
       expect(logoutRes.status).toBe(200);

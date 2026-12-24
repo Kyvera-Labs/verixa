@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# Dumps the local development database (Issue 057).
+# Dumps the local development database.
 #
 #   pnpm db:backup              -> backups/verixa-<timestamp>.dump
 #   pnpm db:backup my-label     -> backups/my-label.dump
 #
 # Local and development use only. Production backup strategy — scheduling,
-# offsite retention, encryption, PITR — is Phase 20 and is not this script.
+# offsite retention, encryption — lives in infra/docker/scripts/backup.sh.
 set -euo pipefail
 
 DATABASE_URL="${DATABASE_URL:-postgres://verixa:verixa@localhost:5432/verixa}"

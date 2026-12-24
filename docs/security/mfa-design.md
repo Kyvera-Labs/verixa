@@ -13,13 +13,9 @@ renamed as sections and demoted one level. Nothing was dropped.
 
 This document details Verixa's multi-factor authentication architecture, security invariants, threat model, and ceremony protocols.
 
----
-
 ### 1. Core Model & Method Decoupling
 
 Verixa models second factors through an abstract aggregate family (`MfaMethod` in `packages/mfa/domain/entities/mfa-method.ts`) rather than discrete, uncoordinated tables. This ensures that the enforcement engine, step-up prompts, and session gates remain factor-agnostic: whether a challenge is satisfied via TOTP, WebAuthn/FIDO2, or backup recovery codes, the lifecycle rules (`pending`, `active`, `disabled`) remain uniform.
-
----
 
 ### 2. WebAuthn Registration Ceremony (`RegisterWebAuthnCredential`)
 
@@ -87,8 +83,6 @@ _Design Decision & Alternatives Rejected:_
 - `attestationType`: Attestation format (e.g. `none`, `packed`).
 
 Even in the event of an arbitrary database compromise, no private key material exists on the server, eliminating offline credential cracking.
-
----
 
 ### 3. WebAuthn Authentication Ceremony (`VerifyWebAuthnAssertion`)
 
@@ -183,13 +177,13 @@ When a user begins the TOTP enrollment process, we generate a CSPRNG base32 secr
 
 **Why we persist a \pending\ method immediately:**
 We persist the \MfaMethod\ immediately in a \pending\ state, rather than waiting for the first successful verification to persist anything.
-_Alternative considered:_ Hold the secret in a session or client-side, and only write to the database once confirmed (Issue 104).
+_Alternative considered:_ Hold the secret in a session or client-side, and only write to the database once confirmed.
 _Reason rejected:_ Storing the secret in a session requires distributed session state and complicates cross-device enrollment. Persisting as \pending\ is stateless for the API servers, avoids session bloat, and crucially ensures that we can strictly rate-limit confirmation attempts against a stable database record.
 
 **Why the secret is returned exactly once:**
 The enrollment use case returns the plaintext secret and provisioning URI exactly once to the caller.
 _Alternative considered:_ Store the secret in plaintext or allow re-retrieval.
-_Reason rejected:_ TOTP secrets cannot be one-way hashed because the server needs the plaintext to compute expected codes during login. However, storing them in plaintext is a severe risk in a database breach. We rely on symmetric encryption-at-rest at the storage layer (Issue 107). The plaintext is returned once to the caller solely to generate the QR code, minimizing its exposure. If a user fails to scan the QR code, they must generate a new pending method rather than retrieve the old secret.
+_Reason rejected:_ TOTP secrets cannot be one-way hashed because the server needs the plaintext to compute expected codes during login. However, storing them in plaintext is a severe risk in a database breach. We rely on symmetric encryption-at-rest at the storage layer. The plaintext is returned once to the caller solely to generate the QR code, minimizing its exposure. If a user fails to scan the QR code, they must generate a new pending method rather than retrieve the old secret.
 
 #### Confirming Enrollment
 
@@ -280,13 +274,13 @@ An MFA recovery that a user can initiate themselves is an MFA bypass: knowing th
 
 #### Re-enrollment on next login
 
-This use case only disables old methods and revokes sessions. On next login the enforcement policy (Issue 114) detects no active methods under a `required` policy and gates on re-enrollment. The recovery use case does not need to know about that flow.
+This use case only disables old methods and revokes sessions. On next login the enforcement policy detects no active methods under a `required` policy and gates on re-enrollment. The recovery use case does not need to know about that flow.
 
 #### Port design: SessionRevoker
 
 `SessionRevoker` is defined as a port interface in `packages/mfa/application/ports/session-revoker.ts` rather than importing directly from `@verixa/sessions`. This keeps `@verixa/mfa` free of a session-layer dependency and lets the application host wire in any adapter without creating a circular package dependency.
 
-### MFA Enforcement Policy (Issue 114)
+### MFA Enforcement Policy
 
 #### What the policy resolves
 
@@ -334,7 +328,7 @@ restricting role to remain allowed.
 
 A `required` policy with zero enrolled methods (or with all enrolled methods
 outside `allowedMethods`) causes `isEnrollmentRequired()` to return `true`.
-The login flow (Issue 116) gates on enrollment in that case; it does not
+The login flow gates on enrollment in that case; it does not
 issue a session. This is what makes the policy non-decorative.
 
 **Alternative considered:** accept the `required` level but silently skip the

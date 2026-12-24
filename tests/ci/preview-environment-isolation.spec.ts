@@ -16,7 +16,7 @@ import {
 
 const DOC_PATH = path.resolve(REPO_ROOT, "docs/security/preview-environment-isolation.md");
 
-describe("Preview environment secrets & config isolation (Issue #489)", () => {
+describe("Preview environment secrets & config isolation", () => {
   it("passes all isolation checks on the repository preview workflow and environment manifest", () => {
     const result = checkPreviewIsolation({
       workflowPath: DEFAULT_WORKFLOW_PATH,

@@ -1,6 +1,6 @@
 name: Deploy
 
-# Phase 19 (Issue 378 / #490) — Staging and production deployment workflow.
+# Staging and production deployment.
 #
 # Connects the release pipeline (.github/workflows/release.yml) and published
 # container images (.github/workflows/docker-publish.yml) to staging and

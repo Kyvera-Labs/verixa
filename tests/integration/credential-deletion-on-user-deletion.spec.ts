@@ -18,7 +18,7 @@ const available = await databaseAvailability();
 const hasher = new Argon2PasswordHasher({ memoryCost: 64, timeCost: 1, parallelism: 1 });
 const notifier = new NullCredentialNotifier();
 
-describe.skipIf(!available)("Credential cleanup on user deletion (Issue 075)", () => {
+describe.skipIf(!available)("Credential cleanup on user deletion", () => {
   const prisma = createTestPrismaClient();
   const userRepo = new PrismaUserRepository(prisma);
   const registerUser = new RegisterUser(userRepo);

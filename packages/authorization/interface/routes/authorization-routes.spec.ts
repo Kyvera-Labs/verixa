@@ -106,7 +106,7 @@ describe("Authorization REST routes (/v1/authorization)", () => {
   let injectedPrincipal: AuthenticatedPrincipal | undefined;
   /**
    * Stands in for the server-side authentication hook that will populate
-   * `request.principal` (Issue 708): the test headers below are read only by
+   * `request.principal`: the test headers below are read only by
    * this hook, never by the routes. Switch it off to prove that a bare
    * `x-user-id` header is not trusted.
    */

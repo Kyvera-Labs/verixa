@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import process from "node:process";
 
 /**
- * Docs CI checker (Issue #394 / roadmap 440).
+ * Docs CI checker.
  *
  * Two modes:
  * - `--mode=internal` (default, blocking): validates Markdown style invariants

@@ -30,7 +30,7 @@ const ERASURE_RESOURCE_TYPE = "erasure_request";
 const ERASURE_ACTION = "compliance.erasure.executed" as const;
 
 /**
- * Emits and queries non-identifying erasure tombstone `AuditEvent` records (Issue 423).
+ * Emits and queries non-identifying erasure tombstone `AuditEvent` records.
  *
  * Proves that erasure ran for regulatory accountability without retaining any personal data:
  * `actorId` is omitted, `resourceId` is the erasure request id (never a user id or email), and

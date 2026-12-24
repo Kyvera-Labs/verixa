@@ -2,8 +2,6 @@
 
 Verixa is built as a teaching codebase as well as production infrastructure. New contributors often hit domain-driven design (DDD), Clean Architecture, or security terminology before reaching the guide that unpacks it. This glossary defines those recurring terms, explains **why** Verixa uses each concept, and links to its primary guide or Architecture Decision Record (ADR).
 
----
-
 ## Architecture & Domain-Driven Design
 
 ### Bounded Context
@@ -69,8 +67,6 @@ A short, numbered document in `docs/adr/` capturing a significant architectural 
 - **Why Verixa uses it:** Future contributors need to know _why_ a path was chosen before proposing a reversal.
 - **Substantive usage:** [ADR Process](../adr/0000-adr-process.md), [Monorepo & Stack](../adr/0001-monorepo-and-stack.md).
 
----
-
 ## Security & Infrastructure
 
 ### Row-Level Security (RLS)
@@ -121,8 +117,6 @@ Durable storage for notification messages that exhausted their retry budget afte
 
 - **Why Verixa uses it:** Capturing failed deliveries preserves operational visibility and enables safe manual or automated replay without blocking the originating request.
 - **Substantive usage:** [Notifications Setup](notifications-setup.md).
-
----
 
 ## Testing & Workflow
 

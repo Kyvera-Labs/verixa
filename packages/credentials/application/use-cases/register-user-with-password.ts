@@ -37,7 +37,7 @@ export class RegisterUserWithPassword {
   async execute(
     command: RegisterUserWithPasswordCommand,
   ): Promise<Result<RegisterUserWithPasswordResult, RegisterUserWithPasswordError>> {
-    // 1. Check rate limit BEFORE any other logic
+    // Rate-limit before any other work, so a throttled caller costs nothing.
     const rateLimitKey: RateLimitKey = {
       action: "register",
       identifier: command.email,

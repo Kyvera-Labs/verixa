@@ -64,7 +64,7 @@ interchangeable — a signature is not a promise.
    is wrongly denied or a fraudster wrongly admitted.
 3. **Never decide the request.** A provider holds an opinion, not authority.
    It does not call `approve`/`reject` or move the request to a terminal state.
-   `RunAutomatedCheck` (Issue 172) records the result and sends the case to
+   `RunAutomatedCheck` records the result and sends the case to
    `in_review` regardless of the outcome, and only a human makes the terminal
    decision in this phase.
 4. **Do not throw for a negative result.** `failed` is an expected answer.
@@ -123,5 +123,5 @@ Provider configuration (API keys, endpoints, retry policy) is the adapter's
 own concern and belongs in the composition root, not in the port. Automated
 _pacing_ of vendor calls, per-subject throttling, and cost controls are Phase
 15 concerns. Storing the raw vendor payload is an audit/evidence-storage
-question (Issue 166), not a provider one — the port deliberately carries only
+question, not a provider one — the port deliberately carries only
 an opaque `providerRawRef`.

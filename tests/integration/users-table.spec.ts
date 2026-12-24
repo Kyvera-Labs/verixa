@@ -15,7 +15,7 @@ const available = await databaseAvailability();
 
 const UNIQUE_VIOLATION = "P2002";
 
-describe.skipIf(!available)("users table (Issue 043)", () => {
+describe.skipIf(!available)("users table", () => {
   let prisma: PrismaClient;
   const createdIds: string[] = [];
 

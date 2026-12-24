@@ -66,7 +66,7 @@ function createMockContainer(overrides?: {
   return { container, userRepo, orgRepo, membershipRepo };
 }
 
-describe("GraphQL Identity & Organization Types (Issue 243 / Roadmap 184)", () => {
+describe("GraphQL Identity & Organization Types", () => {
   it("queries a single user by ID", async () => {
     const { container, userRepo } = createMockContainer();
     const user = User.register({

@@ -33,7 +33,7 @@ function roundTrip(request: VerificationRequest): VerificationRequest {
   });
 }
 
-describe("testing-kit builders (Issue 419)", () => {
+describe("testing-kit builders", () => {
   describe("chained calls compose", () => {
     it("applies every .with*() call on a verification request", () => {
       const request = aVerificationRequest()

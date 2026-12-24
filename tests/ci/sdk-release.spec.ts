@@ -18,7 +18,7 @@ import {
 const manifest = (version: string, extra: object = {}): string =>
   JSON.stringify({ name: "@verixa/sdk", version, ...extra });
 
-describe("SDK release tag rules (Issue 328)", () => {
+describe("SDK release tag rules", () => {
   it("extracts the version from a stable sdk tag", () => {
     expect(versionFromTag("sdk-v1.2.3")).toBe("1.2.3");
   });
@@ -134,7 +134,7 @@ describe("readSdkCommits against a real git history", () => {
   });
 });
 
-describe("publish-sdk workflow wiring (Issue 328)", () => {
+describe("publish-sdk workflow wiring", () => {
   const workflow = readFileSync(
     join(import.meta.dirname, "..", "..", ".github", "workflows", "publish-sdk.yml"),
     "utf8",

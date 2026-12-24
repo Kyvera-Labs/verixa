@@ -1,5 +1,5 @@
 # Local observability stack: Prometheus + Grafana with provisioned datasources
-# and version-controlled dashboards-as-code (Issue 359 / #471).
+# and version-controlled dashboards-as-code.
 #
 # Run alongside the base development stack:
 #   docker compose -f docker-compose.yml -f infra/docker/docker-compose.observability.yml up

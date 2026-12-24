@@ -115,7 +115,7 @@ The export carries a schema name and version
 ([`USER_DATA_EXPORT_SCHEMA_VERSION`](../../../packages/compliance/domain/user-data-export.ts))
 so consumers can tell when the format changes.
 
-Not yet built: the request API and asynchronous delivery (Issue 464). The
+Not yet built: the request API and asynchronous delivery. The
 reason it exists is practical: a large export is a slow job, and a sensitive
 payload should leave through a short-lived, re-authenticated link, not as a
 synchronous response.
@@ -200,8 +200,7 @@ with a database-backed run in
 
 Legal holds are consulted through
 [`RetentionLegalHoldGate`](../../../packages/compliance/application/ports/retention-enforcement.ts).
-The job only asks "is this held?"; the rules for creating and releasing holds
-(Issue 471) are not implemented yet, which is why the gate is a port.
+The job only asks "is this held?"; the rules for creating and releasing holds are not implemented yet, which is why the gate is a port.
 
 ## 6. Consent: a record of a promise, not a boolean
 
@@ -218,13 +217,13 @@ text they never saw.
 
 ## 7. The surrounding pieces
 
-**The DPIA** (Issue 477). Some processing is risky enough that the law wants the
+**The DPIA**. Some processing is risky enough that the law wants the
 analysis written down before launch. The
 [template](../../privacy/dpia-template.md) and the
 [worked example](../../privacy/dpia-identity-verification.md) for identity
 verification show how, including recording a gap found while writing it.
 
-**The admin dashboard** (Issue 478). Compliance staff need to see what is open
+**The admin dashboard**. Compliance staff need to see what is open
 without querying the database, and the design question is how little to show
 them. The [guide](../../privacy/admin-dashboard.md) explains the rule: list
 views show triage fields only, the use case rebuilds each item from an explicit
@@ -235,13 +234,13 @@ open". Proven in
 (`strips fields a source returns beyond the triage summary`) and the route tests
 in [`admin-dashboard.spec.ts`](../../../apps/api/src/routes/compliance/admin-dashboard.spec.ts).
 
-**The coverage gate** (Issue 479). The compliance package is held to an enforced
+**The coverage gate**. The compliance package is held to an enforced
 coverage floor in [`vitest.config.ts`](../../../packages/compliance/vitest.config.ts)
 and run in CI as its own step, following the Phase 02 pattern from Issue 037.
 It matters more here than in most packages because an untested branch can mean
 data kept past its retention period or an erasure that silently does nothing.
 
-**The public API** (Issue 480). [`index.ts`](../../../packages/compliance/index.ts)
+**The public API**. [`index.ts`](../../../packages/compliance/index.ts)
 is the only entry other packages may import. A lint rule in
 [`eslint.config.mjs`](../../../eslint.config.mjs) rejects deep imports such as
 `@verixa/compliance/domain/...`, and
@@ -252,7 +251,7 @@ be chosen on purpose. It follows the boundary pattern from Issue 038; see
 
 ## Phase 10: the audit trail and the right to be forgotten
 
-An append-only, tamper-evident audit log (Phase 10) and a right to erasure are in
+An append-only, tamper-evident audit log and a right to erasure are in
 direct tension: one promises nothing is ever removed, the other that personal
 data can be. Phase 24 does not hide the conflict.
 
@@ -273,7 +272,7 @@ data can be. Phase 24 does not hide the conflict.
   ([`erasure.ts`](../../../apps/api/src/routes/compliance/erasure.ts), tested by
   `requires global override permission and audits successful overrides without
 the reason`).
-- The tombstone (Issue 468) is the intended resolution on the erasure side: a
+- The tombstone is the intended resolution on the erasure side: a
   minimal record that an erasure happened, so the log can say what was removed
   without keeping what it was. It is not built yet.
 

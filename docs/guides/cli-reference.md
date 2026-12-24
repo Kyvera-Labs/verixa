@@ -9,7 +9,7 @@ and prints the result.
 > `orgs`). The CLI scaffold is deliberately minimal: configuration comes from
 > flags and environment variables only, and there is no login or stored-credential
 > flow. Those belong to the CLI scaffold, auth and configuration work, which is a
-> separate roadmap item (issue 329).
+> separate roadmap item.
 
 ## Configuration
 

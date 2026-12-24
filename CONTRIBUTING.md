@@ -141,13 +141,13 @@ starting rather than after.
 
 Every pull request is checked against these foundational conventions:
 
-1. **Ports-and-Adapters Cookbook (Issue 427):** Domain and application logic must
+1. **Ports-and-Adapters Cookbook:** Domain and application logic must
    never import Fastify, Prisma, Redis, or external SDKs directly. Define ports in
    `application/ports/`, implement adapters in `infrastructure/`, and wire them
    in [`apps/api/src/composition-root.ts`](apps/api/src/composition-root.ts)
    (see [`docs/guides/composition-root.md`](docs/guides/composition-root.md) and
    [`docs/guides/code-style-and-review.md`](docs/guides/code-style-and-review.md)).
-2. **Coverage-Gate Convention (Issue 037):** New behavior requires tests that
+2. **Coverage-Gate Convention:** New behavior requires tests that
    fail without the change and must meet the workspace coverage thresholds
    enforced in CI (see [`docs/guides/testing/coverage.md`](docs/guides/testing/coverage.md)
    and [`docs/guides/testing/unit-test-conventions.md`](docs/guides/testing/unit-test-conventions.md)).

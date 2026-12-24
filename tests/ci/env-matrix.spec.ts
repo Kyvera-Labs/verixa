@@ -8,7 +8,7 @@ import { REPO_ROOT, runCheckEnvMatrix } from "./helpers/ci-tooling.js";
 
 const docsPath = path.resolve(REPO_ROOT, "docs/guides/deployment.md");
 
-describe("Environment Configuration Matrix (Issue 389)", () => {
+describe("Environment Configuration Matrix", () => {
   it("verifies that docs/guides/deployment.md contains all schema keys from packages/config", async () => {
     const content = await fs.readFile(docsPath, "utf-8");
     const schemaKeys = getSchemaKeys();

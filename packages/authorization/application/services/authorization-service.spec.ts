@@ -102,7 +102,7 @@ describe("AuthorizationService", () => {
       });
     });
 
-    it("keeps Phase 07 behaviour when the role grant is unrefined by any policy", async () => {
+    it("keeps the RBAC decision when no policy refines the role grant", async () => {
       const service = new AuthorizationService(
         new RecordingRolePermissionGate(roleDecision("grant")),
         new RecordingPolicyDecisionPoint(evaluation("NOT_APPLICABLE")),

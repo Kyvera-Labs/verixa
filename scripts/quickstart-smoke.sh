@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the README quickstart end to end and fails unless one real auth flow
-# succeeds (Issue 421). CI runs it in the `quickstart` job of ci.yml; run it
+# succeeds. CI runs it in the `quickstart` job of ci.yml; run it
 # locally from a clone with Docker available:
 #
 #   bash scripts/quickstart-smoke.sh

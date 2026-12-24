@@ -40,7 +40,7 @@ export class RevokeRoleFromUser {
   async execute(
     command: RevokeRoleFromUserCommand,
   ): Promise<Result<UserRoleAssignment, RevokeRoleFromUserError>> {
-    // 1. Revocation by explicit assignmentId
+    // By explicit assignment id.
     if (command.assignmentId !== undefined) {
       const assignment = await this.userRoleAssignmentRepository.findById(command.assignmentId);
       if (assignment === undefined) {
@@ -54,7 +54,7 @@ export class RevokeRoleFromUser {
       return Result.ok(assignment);
     }
 
-    // 2. Revocation by (userId, roleId, orgId) tuple
+    // By the (userId, roleId, orgId) tuple.
     if (
       command.userId !== undefined &&
       command.roleId !== undefined &&
@@ -82,7 +82,6 @@ export class RevokeRoleFromUser {
       return Result.ok(matchingAssignment);
     }
 
-    // 3. Ambiguous parameters
     return Result.err(
       new ValidationError(
         "Either assignmentId or a complete (userId, roleId, orgId) tuple must be provided to revoke a role assignment.",

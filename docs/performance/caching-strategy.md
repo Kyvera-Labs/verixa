@@ -4,7 +4,7 @@ Verixa uses cache-aside as its default caching pattern. Application code reads t
 on a miss, loads from the source of truth and writes the result back. The cache is an optimization:
 correctness still comes from the database, policy versions and explicit invalidation.
 
-The shared cache abstraction is `CachePort` (roadmap issue 446), with an in-memory no-op for tests
+The shared cache abstraction is `CachePort`, with an in-memory no-op for tests
 and a Redis adapter for deployed processes. `SingleFlightCache` accepts that contract structurally
 through its minimal `SingleFlightCacheStore` interface, so it does not need to wait for the full
 port to land. Keys follow the
@@ -201,8 +201,6 @@ any role or assignment change can affect many subjects.
 
 Verixa defines a shared `CachePort` contract in `@verixa/shared-kernel` (`packages/shared-kernel/application/ports/cache-port.ts`) backed by `RedisCacheAdapter` (`packages/shared-kernel/infrastructure/redis-cache.ts`) and `NoopCachePort` / `InMemoryCachePort` for tests.
 
----
-
 ### 1. Why Cache-Aside (vs. Write-Through / Read-Through)
 
 For authentication, identity, and authorization data, **correctness and explicit invalidation** matter more than keeping every cache key perpetually warm:
@@ -210,8 +208,6 @@ For authentication, identity, and authorization data, **correctness and explicit
 - **Cache-aside** keeps the domain/application use case in explicit control: read from cache -> on miss, query the repository -> populate cache with a bounded TTL; on mutation, write to Postgres first and explicitly `del` / `invalidatePattern` affected keys.
 - **Why write-through was rejected:** Writing to Redis inside every repository mutation couples persistence transactions to cache availability (a transient Redis blip would either fail database writes or leave stale cache entries on transaction rollback).
 - **Why read-through was rejected:** Hiding database reads inside the cache adapter forces the cache layer to import repository/ORM dependencies, violating Verixa's hexagonal dependency rule.
-
----
 
 ### 2. Key Namespacing Convention
 
@@ -229,8 +225,6 @@ Examples:
 
 `formatCacheKey(context, entity, id)` and `isValidCacheKey(key)` in `@verixa/shared-kernel` enforce this format at runtime so contexts cannot collide on unnamespaced keys, and pattern invalidation (`cache:authorization:permissions:org_1:*`) stays cleanly scoped.
 
----
-
 ### 3. Default TTL Table
 
 | Category            | Constant Key      | Default TTL      | Rationale                                                                 |
@@ -238,8 +232,6 @@ Examples:
 | Reference data      | `referenceData`   | `3600s` (1 hour) | System roles, static config, and metadata change rarely.                  |
 | User / org profiles | `userProfile`     | `300s` (5 min)   | Tolerates brief staleness; explicitly invalidated on profile update.      |
 | Permission checks   | `permissionCheck` | `60s` (1 min)    | Bounds authorization revocation lag while offloading hot RBAC/ABAC reads. |
-
----
 
 ### 4. Non-Blocking Pattern Invalidation (`SCAN` vs `KEYS`)
 

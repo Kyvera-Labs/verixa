@@ -18,7 +18,7 @@ const FIX_FORWARD_TEMPLATE = resolve(
 );
 
 describe("Migration Safety & Policy Checkers (Issues 393 & 394 / #505 & #506)", () => {
-  describe("Forward-Only Migration Policy (Issue 393 / #505)", () => {
+  describe("Forward-Only Migration Policy", () => {
     it("flags an undocumented DROP COLUMN as a blocking error", () => {
       const sql = readFileSync(
         resolve(FIXTURES_DIR, "04_undocumented_drop_column/migration.sql"),
@@ -80,7 +80,7 @@ describe("Migration Safety & Policy Checkers (Issues 393 & 394 / #505 & #506)", 
     });
   });
 
-  describe("Zero-Downtime Migration Compatibility Checklist (Issue 394 / #506)", () => {
+  describe("Zero-Downtime Migration Compatibility Checklist", () => {
     it("flags adding NOT NULL column without DEFAULT as an advisory warning", () => {
       const sql = readFileSync(
         resolve(FIXTURES_DIR, "03_incompatible_not_null_no_default/migration.sql"),

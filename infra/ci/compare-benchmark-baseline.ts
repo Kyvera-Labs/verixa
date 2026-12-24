@@ -1,5 +1,5 @@
 /**
- * Performance regression gate for the Issue 059 repository benchmark.
+ * Performance regression gate for the repository benchmark.
  *
  * ```
  * tsx infra/ci/compare-benchmark-baseline.ts check --baseline <file> --current <file>

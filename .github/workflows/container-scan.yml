@@ -1,6 +1,6 @@
 name: Container scan
 
-# Vulnerability scan of the image `apps/api/Dockerfile` produces (Issue 216).
+# Vulnerability scan of the image `apps/api/Dockerfile` produces.
 #
 # ## Why this is its own workflow rather than a step in `ci.yml`
 #

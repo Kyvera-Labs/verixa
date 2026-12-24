@@ -46,9 +46,7 @@ describe.skipIf(!available)("E2E Journey: Authorization & RBAC Enforcement", () 
   }, 60_000);
 
   it("enforces RBAC permissions, blocks unauthorized access with zero data leakage, and reflects role changes dynamically", async () => {
-    // -------------------------------------------------------------------------
     // Setup Base Hierarchy: Org, Admin, Unprivileged User, Viewer Role
-    // -------------------------------------------------------------------------
     const adminUser = await seedUser(prisma, {
       email: "admin@verixa.io",
       displayName: "Global Admin",
@@ -73,9 +71,7 @@ describe.skipIf(!available)("E2E Journey: Authorization & RBAC Enforcement", () 
     const viewerRole = await seedRole(prisma, { name: "viewer-role" });
     await grantPermissionToRole(prisma, viewerRole.id, "roles:read");
 
-    // -------------------------------------------------------------------------
     // 1. Denied-Access Case: Unprivileged user without roles:read
-    // -------------------------------------------------------------------------
     const deniedRes = await client.request
       .get("/admin/roles")
       .set("x-user-id", unprivilegedUser.id)
@@ -90,9 +86,7 @@ describe.skipIf(!available)("E2E Journey: Authorization & RBAC Enforcement", () 
     expect(rawDeniedOutput).not.toContain("viewer-role");
     expect(rawDeniedOutput).not.toContain("roles:read");
 
-    // -------------------------------------------------------------------------
     // 2. Allowed-Access Case: Admin with roles:read
-    // -------------------------------------------------------------------------
     const allowedRes = await client.request
       .get("/admin/roles")
       .set("x-user-id", adminUser.id)
@@ -104,9 +98,7 @@ describe.skipIf(!available)("E2E Journey: Authorization & RBAC Enforcement", () 
     expect(roleNames).toContain("admin-role");
     expect(roleNames).toContain("viewer-role");
 
-    // -------------------------------------------------------------------------
     // 3. Role-Change-Takes-Effect Case: Assign role -> Allowed, Revoke -> Denied
-    // -------------------------------------------------------------------------
     // Step A: Initially Bob is denied
     const beforeAssignment = await client.request
       .get("/admin/roles")

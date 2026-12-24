@@ -35,8 +35,7 @@ environment schema **once, at startup**, so a missing or malformed variable
 is a deployment that fails to boot, not a 3am page for a `NullPointer`-shaped
 bug three layers deep.
 
-This is the same reasoning behind validating input at your API boundary
-(Phase 12) rather than trusting it all the way down the call stack: catch
+This is the same reasoning behind validating input at your API boundary rather than trusting it all the way down the call stack: catch
 the invalid state as early as possible, where the failure is obvious and the
 fix is obvious, instead of letting it propagate into ambiguous downstream
 symptoms.

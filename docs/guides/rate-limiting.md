@@ -1,10 +1,8 @@
 # Rate Limiting & Abuse Prevention
 
-This guide explains the design, algorithms, storage mechanics, route policies, and allowlist architectures powering Verixa's rate-limiting infrastructure (Phase 15).
+This guide explains the design, algorithms, storage mechanics, route policies, and allowlist architectures powering Verixa's rate-limiting infrastructure.
 
 Verixa is designed as an educational, production-grade identity and authorization platform. The code prioritizes clear architectural boundaries, strict type safety, predictable operational behavior, and explicit security models.
-
----
 
 ## 1. Architectural Overview
 
@@ -31,9 +29,7 @@ Rate limiting in Verixa is structured in distinct layers following the platform'
 └─────────────────────────────────────────────────────────────┘
 ```
 
----
-
-## 2. Token Bucket Algorithm (Issue 313)
+## 2. Token Bucket Algorithm
 
 ### Why Token Bucket?
 
@@ -78,9 +74,7 @@ If $T_{\text{current}} < \text{requested}$:
 - Consumption fails: request denied.
 - Deficit wait time: $\text{timeToNext} = \lceil \frac{\text{requested} - T_{\text{current}}}{r} \times 1000 \rceil$
 
----
-
-## 3. Distributed Consistency with Redis & Lua Scripting (Issue 314)
+## 3. Distributed Consistency with Redis & Lua Scripting
 
 ### The Read-Modify-Write Concurrency Race
 
@@ -122,9 +116,7 @@ Redis executes Lua scripts atomically in a single event-loop cycle without yield
   $$\text{TTL} = \max(\text{defaultTtl}, \lceil \frac{C}{r} \times 2 \rceil + 60 \text{ seconds})$$
   Once the bucket has sat idle long enough to reach maximum capacity, the key is evicted by Redis. Any subsequent request begins fresh at full capacity, matching the mathematical behavior of an in-memory bucket.
 
----
-
-## 4. Per-Route Policy Configuration (Issue 315)
+## 4. Per-Route Policy Configuration
 
 ### Why Uniform Rate Limits Fail
 
@@ -146,9 +138,7 @@ Verixa enforces distinct policies per endpoint sensitivity:
 
 All route policy objects are strictly validated at startup using Zod (`routePolicyConfigSchema`). Misconfigurations such as negative limits, zero refill rates, or windows shorter than 1000ms fail fast at server boot, preventing invalid policies from silently running in production.
 
----
-
-## 5. Trusted Source Allowlist & Bypass Auditing (Issue 304)
+## 5. Trusted Source Allowlist & Bypass Auditing
 
 ### The Privilege Escalation Risk
 
@@ -188,9 +178,7 @@ Every allowlist bypass produces a structured `AllowlistBypassEvent` recorded by 
 
 This guarantees security observability: security operations can immediately identify if an unauthorized client attempts to route traffic through an allowlisted CIDR or if an internal service token is leaked.
 
----
-
-## 6. Operational Configuration & Composition Wiring (Issue 297)
+## 6. Operational Configuration & Composition Wiring
 
 ### Composition Root Wiring
 
@@ -228,8 +216,6 @@ The Phase 15 rate limiting subsystem is wired centrally in `apps/api/src/composi
 This guide describes Verixa's rate-limiting architecture, strategy selection rules, threat models, and integration patterns across sensitive endpoints such as authentication, password resets, registration, and administrative operations.
 This guide details Verixa's rate-limiting architecture, strategy selection, standard HTTP response headers, and client back-off protocols across sensitive endpoints.
 
----
-
 ## Architecture Overview
 
 Rate limiting in Verixa is structured into layered, composable components:
@@ -241,8 +227,6 @@ Rate limiting in Verixa is structured into layered, composable components:
    - `CompositeRateLimitStrategy`: Combines multiple dimensions in defense-in-depth policies.
 3. **HTTP Integration Layer**: Route hooks and middleware that evaluate strategies and emit standard rate-limiting response headers.
 
----
-
 ## Strategy Selection
 
 Choosing the correct rate-limiting strategy depends on the specific threat vector and endpoint sensitivity.
@@ -252,8 +236,6 @@ Choosing the correct rate-limiting strategy depends on the specific threat vecto
 | **IP-Based** (`IpRateLimitStrategy`)           | Volumetric DoS, single-origin API spam                                                    | Ineffective against distributed botnets / proxy rotation; risks noisy-neighbor throttling behind shared NAT/corporate gateways. | Public unauthenticated reads, health checks, search endpoints, initial static assets.           |
 | **Account-Based** (`AccountRateLimitStrategy`) | Distributed credential stuffing, password spray against targeted accounts                 | Ineffective against account-enumeration scans cycling through millions of distinct account names from a single IP.              | Authenticated operations, targeted password resets, account unlocks.                            |
 | **Composite** (`CompositeRateLimitStrategy`)   | Multi-vector abuse: botnets hitting single accounts AND single IPs spraying many accounts | Higher resource consumption (evaluates both buckets).                                                                           | Sensitive authentication entrypoints (`/auth/login`, `/auth/register`, `/auth/reset-password`). |
-
----
 
 ## Why Composite Limiting (Defense in Depth)?
 
@@ -289,8 +271,6 @@ When combining sub-strategies in `CompositeRateLimitStrategy`:
    - `CompositeRateLimitStrategy`: Multi-dimensional defense-in-depth policy combining IP and account dimensions.
 3. **HTTP Header Middleware (`@verixa/api`)**: Fastify hooks that evaluate quotas and emit standard response headers.
 
----
-
 ## HTTP Rate-Limit Response Headers
 
 Rate-limited endpoints communicate bucket status to clients on every evaluated response using standard headers:
@@ -301,8 +281,6 @@ Rate-limited endpoints communicate bucket status to clients on every evaluated r
 | `X-RateLimit-Remaining` | All rate-limited routes          | Integer (e.g. `42`)                            | The number of remaining allowed requests before throttling occurs in this window. |
 | `X-RateLimit-Reset`     | All rate-limited routes          | Integer Unix epoch seconds (e.g. `1700000030`) | Wall-clock timestamp when the current rate limit window resets.                   |
 | `Retry-After`           | **429 (Too Many Requests)** only | Integer delta seconds (e.g. `30`)              | Minimum number of seconds the client must wait before retrying.                   |
-
----
 
 ## Why Standard Headers Reduce Retry Storms (IETF Conventions)
 
@@ -315,8 +293,6 @@ Emitting `X-RateLimit-*` and `Retry-After` establishes a clear contract:
 1. **Predictable Client Throttling**: Clients and SDKs can pace their outbound requests before consuming their final remaining quota.
 2. **Deterministic Back-Off**: On receiving HTTP 429, well-behaved clients read `Retry-After` (in seconds) and delay retries according to the server's exact schedule plus jitter, avoiding synchronized thunder-herd spikes.
 3. **Observability**: Proxies, gateways, and monitoring dashboards can detect quota exhaustion early from HTTP responses without inspecting application logs or response payloads.
-
----
 
 ## Judgment Calls and Design Decisions
 
@@ -335,9 +311,7 @@ Emitting `X-RateLimit-*` and `Retry-After` establishes a clear contract:
 - **Accepted**: Omit `Retry-After` on successful responses (`200 OK`).
 - **Rejected Alternative**: Emitting `Retry-After: 0` on 200 responses. Some HTTP proxies misinterpret `Retry-After` on non-429/503 responses as an indicator of service degradation or cache invalidation. `Retry-After` is strictly reserved for throttle and back-off responses.
 
----
-
-## `RedisRateLimiter` Adapter (Issue 299)
+## `RedisRateLimiter` Adapter
 
 `RedisRateLimiter` in `@verixa/rate-limiting` (`packages/rate-limiting/infrastructure/redis-rate-limiter.ts`) implements the shared-kernel `RateLimiter` port (`check`, `consume`, `reset`) backed by `RedisBucketStore`.
 

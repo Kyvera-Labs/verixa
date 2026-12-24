@@ -455,7 +455,7 @@ Stated so the next run is longer, not so this one looks complete.
   _added_ by this PR means they have never run — see the disclosure in the PR
   description.
 - **No browser, so no client-side chapter.** No HTML is served, so §4.11 is
-  untestable until an admin surface exists (Issue 212).
+  untestable until an admin surface exists.
 - **Stubbed verification.** F-01 and F-03 are graded against the code that is
   in front of us, with the persistence effects they will have predicted
   explicitly rather than claimed as observed.

@@ -75,7 +75,7 @@ in-process, synchronous implementation: handlers run in subscription order,
 within the request that published the event, so a side effect such as an audit
 record exists before the caller sees a response. The trade is that a slow
 handler blocks the request; if that becomes a real problem the answer is the
-out-of-process bus (Phase 21), not making this one async.
+out-of-process bus, not making this one async.
 
 What is **not** true yet is that anything publishes. No aggregate-driven
 context in this repository emits events on a code path today — the auth routes
@@ -127,8 +127,7 @@ graph.
 
 When the **Identity** context soft-deletes a user (via `User.delete()`), it
 emits a `UserStatusChanged` event with `newStatus === "deleted"`. The
-**Credentials** context listens for this event via `HandleUserDeleted`
-(Issue 075), which atomically:
+**Credentials** context listens for this event via `HandleUserDeleted`, which atomically:
 
 1. Invalidates all outstanding email verification tokens (`consumedAt` is set)
 2. Invalidates all outstanding password reset tokens (`consumedAt` is set)

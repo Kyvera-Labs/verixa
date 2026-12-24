@@ -2,7 +2,7 @@
 
 Authentication proves _who_ is calling. Authorization decides _what they are allowed to do_. In Verixa, those two questions are kept strictly separate: credentials and sessions establish an `Actor`, and `packages/authorization` evaluates whether that actor may perform an action on a resource.
 
-This module contrasts **Role-Based Access Control (RBAC)** (Phase 07) and **Attribute-Based Access Control (ABAC)** (Phase 08), and explains why Verixa layers both rather than forcing every rule into one model.
+This module contrasts **Role-Based Access Control (RBAC)** and **Attribute-Based Access Control (ABAC)**, and explains why Verixa layers both rather than forcing every rule into one model.
 
 ## Why not choose just one?
 
@@ -17,7 +17,7 @@ Verixa's judgement call is to **layer them**:
 
 We rejected pure RBAC because ownership and time-window rules cannot be expressed cleanly as static role memberships, and rejected pure ABAC because static role-to-permission matrices are faster to reason about, cache, and audit.
 
-## Scenario 1: Where RBAC handles it cleanly (Phase 07)
+## Scenario 1: Where RBAC handles it cleanly
 
 Suppose your API exposes administrative endpoints to create roles (`POST /admin/roles`) or read compliance audit logs (`GET /audit/events`).
 
@@ -34,7 +34,7 @@ In Phase 07, Verixa models this with three primitives:
 
 When `AuthorizeAction` runs, it checks whether the actor's assigned roles grant the requested permission (`resource:action`). The check is deterministic, easy to inspect in [`packages/authorization/application/use-cases/authorize-action.spec.ts`](../../../../packages/authorization/application/use-cases/authorize-action.spec.ts), and maps directly to an organization's org chart.
 
-## Scenario 2: Where RBAC breaks down and ABAC is required (Phase 08)
+## Scenario 2: Where RBAC breaks down and ABAC is required
 
 Now consider two real requirements that RBAC cannot express without role explosion:
 

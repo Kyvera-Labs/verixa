@@ -15,7 +15,7 @@ import {
   type QuarantineMetadata,
 } from "../../infra/ci/flaky-test-tracker.js";
 
-describe("flaky-test-tracker (Issue 414)", () => {
+describe("flaky-test-tracker", () => {
   describe("classifyTestExecution", () => {
     it("classifies test as stable when first attempt passes", () => {
       const attempts = [{ attempt: 1, passed: true, durationMs: 120 }];
@@ -212,7 +212,7 @@ describe("flaky-test-tracker (Issue 414)", () => {
 
       const md = formatFlakyReportMarkdown(classifications, quarantines);
 
-      expect(md).toContain("## Flaky Test & Quarantine Report (Issue 414)");
+      expect(md).toContain("## Flaky Test & Quarantine Report");
       expect(md).toContain("### Flaky Tests (1)");
       expect(md).toContain("tests/integration/auth.spec.ts");
       expect(md).toContain("### Quarantined Tests (1)");

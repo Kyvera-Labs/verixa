@@ -261,7 +261,7 @@ export function formatFlakyReportMarkdown(
   quarantines: QuarantineEvaluation[],
 ): string {
   const lines: string[] = [];
-  lines.push("## Flaky Test & Quarantine Report (Issue 414)");
+  lines.push("## Flaky Test & Quarantine Report");
   lines.push("");
 
   const flakyTests = classifications.filter((c) => c.classification === "flaky");

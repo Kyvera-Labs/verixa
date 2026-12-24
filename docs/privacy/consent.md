@@ -4,7 +4,7 @@ Consent is recorded as an append-only history and enforced where a consent-depen
 otherwise happen. Recording alone is a paper trail; the guard below is what makes it operational.
 
 > Scope note: this document covers the use cases, the audit integration and the enforcement guard
-> (roadmap issues 473 to 475). The consent domain model (issue 472) is only partly in place: a
+> (roadmap issues 473 to 475). The consent domain model is only partly in place: a
 > minimal `ConsentRecord` and an in-memory repository exist so those pieces could be built and
 > tested. A durable repository and the full purpose catalogue still have to land, and until they do
 > consent state does not survive a restart.

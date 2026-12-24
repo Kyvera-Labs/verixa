@@ -40,7 +40,6 @@ const SECTIONS: readonly { text: string; dir: string }[] = [
   { text: "Privacy", dir: "privacy" },
   { text: "Performance", dir: "performance" },
   { text: "Runbooks", dir: "runbooks" },
-  { text: "Tracking", dir: "tracking" },
 ];
 
 /** The page's first `# ` heading, which is what every doc in the repo starts with. */

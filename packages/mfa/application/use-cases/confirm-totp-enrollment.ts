@@ -27,32 +27,27 @@ export class ConfirmTotpEnrollment {
   async execute(
     command: ConfirmTotpEnrollmentCommand,
   ): Promise<Result<void, ConfirmTotpEnrollmentError>> {
-    // 1. Validate inputs (code length check helps avoid unnecessary crypto work)
+    // Checked first so a malformed code never reaches the TOTP computation.
     if (!command.code || command.code.length !== 6) {
       return Result.err(new ValidationError("TOTP code must be 6 digits."));
     }
 
     const methodId = asId<"MfaMethodId">(command.methodId);
 
-    // 2. Fetch the pending method
     const method = await this.mfaMethodRepository.findById(methodId);
     if (!method) {
       return Result.err(new Error("MFA method not found."));
     }
 
-    // 3. Reject if already active (Acceptance Criteria 3)
     if (method.status !== "pending") {
       return Result.err(new Error("Method is not in a pending state."));
     }
 
-    // 4. Rate limiting check (Acceptance Criteria 2)
     const now = new Date();
     if (method.isLockedAt(now)) {
       return Result.err(new AccountLockedError("Confirmation attempts are rate-limited."));
     }
 
-    // 5. Verify code
-    // Assuming method.secret is present on a pending TOTP method
     if (!method.secret) {
       return Result.err(new Error("MFA method is missing its secret."));
     }
@@ -64,7 +59,7 @@ export class ConfirmTotpEnrollment {
       return Result.err(new Error("Invalid TOTP code."));
     }
 
-    // 6. On success, activate and reset attempts (Acceptance Criteria 1)
+    // Activation also clears the failed-attempt counter.
     const activatedMethod = method.activate(now);
     await this.mfaMethodRepository.save(activatedMethod);
 

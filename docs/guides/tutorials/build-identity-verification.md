@@ -12,8 +12,6 @@ By the end, you'll understand:
 
 This is **not** an API usage guide (see OpenAPI spec for that). It's a deep dive into the design decisions, showing you _why_ the code is shaped this way and what problems each pattern solves.
 
----
-
 ## Why Verification Is Not Part of Identity
 
 The most fundamental design decision in Phase 09 is that identity verification lives in `packages/verification`, **not** `packages/identity`.
@@ -80,8 +78,6 @@ class VerificationRequest {
 - The `User` entity in `packages/identity` is unaware verification exists
 - Integration happens via `subjectUserId` foreign key and domain events (`VerificationDecided`)
 - Multiple verification requests can exist for one user (initial verification, re-verification after document expiry, address verification separate from identity verification)
-
----
 
 ## The Status State Machine: Making Illegal States Unrepresentable
 
@@ -158,8 +154,6 @@ if (result.isErr()) {
 
 **What you learn from this**: State machines are not over-engineering for simple workflows. They're the difference between "code that works when used correctly" and "code that can't be used incorrectly."
 
----
-
 ## Evidence Storage: Separating Domain from Infrastructure
 
 Government ID images, selfies, and proof-of-address documents are the most sensitive data in the entire platform. Issue 165–166 model evidence with deliberate architectural boundaries.
@@ -220,7 +214,7 @@ interface EvidenceStorage {
 - Signed URLs expire (default: 5 minutes): leaked URL becomes useless quickly
 - URL generation is auditable: every `getSignedUrl()` call logs actor + timestamp (Phase 10 audit event)
 
-**Encryption at rest** (Issue 166): Concrete implementations (S3, local filesystem) handle encryption:
+**Encryption at rest**: Concrete implementations (S3, local filesystem) handle encryption:
 
 ```typescript
 // packages/verification/infrastructure/storage/s3-evidence-storage.ts
@@ -240,8 +234,6 @@ class S3EvidenceStorage implements EvidenceStorage {
 ```
 
 Domain layer never sees encryption keys, S3 SDK imports, or KMS configuration. It only sees `Result<StorageReference, StorageError>`.
-
----
 
 ## Automated Providers: The Adapter Pattern in Action
 
@@ -346,8 +338,6 @@ class OnfidoProviderAdapter implements VerificationProvider {
 
 Use cases never see Onfido SDK types—they work against `ProviderCheckResult`, and the adapter handles translation.
 
----
-
 ## The Review Queue: Concurrency Without Races
 
 Manual review (Issues 173–177) is where the hardest concurrency problems live. Multiple reviewers compete for the same pool of unassigned cases, and double-processing must be impossible.
@@ -432,7 +422,7 @@ class PrismaVerificationRequestRepository {
 3. Instead of waiting (`FOR UPDATE` alone would block), `SKIP LOCKED` makes B's query skip request-123 and select request-124 (the next unclaimed case)
 4. Both reviewers get different cases atomically
 
-**Claim expiry** (Issue 173):
+**Claim expiry**:
 
 - `claim_expires_at = NOW() + INTERVAL '30 minutes'` auto-releases stale claims
 - A reviewer whose browser crashes doesn't permanently lock a case
@@ -452,8 +442,6 @@ async claimNextForReview(reviewerId: string): Promise<Result<Request, ClaimError
 ```
 
 Prevents queue hoarding (one reviewer claiming 50 cases without deciding any).
-
----
 
 ## Decision Recording: Non-Repudiation
 
@@ -488,7 +476,7 @@ class ApproveVerification {
 
     await this.repo.save(request);
 
-    // Emit domain event for audit log (Phase 10)
+    // Emit domain event for audit log
     await this.publisher.publish(
       new VerificationDecided({
         requestId: request.id,
@@ -546,8 +534,6 @@ Every verification decision is now:
 - Recorded in the `verification_requests` table (transaction data)
 - Logged in the `audit_events` table (append-only, immutable, hash-chained per Phase 10)
 - Non-repudiable: reviewer cannot deny making the decision (logged session IP, user agent, MFA verification)
-
----
 
 ## The `needs_more_info` Loop: Non-Linear State Machines
 
@@ -645,8 +631,6 @@ The same request cycles through:
 
 All history preserved: original evidence, reviewer notes, re-submissions—everything is attached to one aggregate.
 
----
-
 ## Testing Strategies
 
 ### Unit Tests: Fake Repositories
@@ -735,8 +719,6 @@ describe("PrismaVerificationRequestRepository", () => {
 
 Real database, real concurrency, real `FOR UPDATE SKIP LOCKED` semantics.
 
----
-
 ## What You've Learned
 
 By building this verification workflow, you've seen:
@@ -754,8 +736,6 @@ By building this verification workflow, you've seen:
 6. **Fail-Closed Defaults**: Every external dependency (storage, provider, scanner) fails closed. Degraded mode is "no evidence accepted" or "route to manual review," never "approve without checks."
 
 This is not just verification—it's a blueprint for building any high-stakes workflow where correctness, auditability, and safety matter more than convenience.
-
----
 
 ## Next Steps
 

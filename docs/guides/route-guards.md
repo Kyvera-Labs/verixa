@@ -60,9 +60,7 @@ app.delete(
    ```
    Permission identifiers (e.g. `orgs:delete`) are never reflected back to unauthorized callers, preventing external permission-enumeration oracle attacks.
 
----
-
-## Request-Scoped Principal Resolution & Per-Request Memoization (Issue 137)
+## Request-Scoped Principal Resolution & Per-Request Memoization
 
 ### Problem Statement
 

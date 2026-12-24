@@ -1,8 +1,6 @@
 # Workspace Coverage Aggregation & Ratchet Gate
 
-This guide documents the monorepo-wide test coverage strategy in Verixa, detailing the aggregation pipeline (Issue 412) and the coverage threshold ratchet (Issue 413).
-
----
+This guide documents the monorepo-wide test coverage strategy in Verixa, detailing the aggregation pipeline and the coverage threshold ratchet.
 
 ## 1. Context & Philosophy
 
@@ -10,7 +8,7 @@ Verixa consists of independent bounded contexts (such as `@verixa/identity`, `@v
 
 ### Per-Package Floors vs. Monorepo Aggregate
 
-Under Phase 02 (Issue 037), individual packages established isolated coverage floors in their respective `vitest.config.ts`. Per-package gates answer the question:
+Under Phase 02, individual packages established isolated coverage floors in their respective `vitest.config.ts`. Per-package gates answer the question:
 
 > _"Is this specific package well-tested in isolation?"_
 
@@ -23,8 +21,6 @@ However, per-package gates have blind spots:
 The workspace-wide coverage pipeline answers:
 
 > _"Is the platform as a whole well-tested, and are we improving over time without backsliding?"_
-
----
 
 ## 2. Workspace Coverage Architecture
 
@@ -50,8 +46,6 @@ pnpm test:coverage:merge
 ```
 
 The resulting dashboard is viewable at `coverage/index.html`.
-
----
 
 ## 3. The Coverage Ratchet
 
@@ -101,8 +95,6 @@ pnpm coverage:ratchet --tolerance 0.2
 pnpm coverage:ratchet --update-baseline
 ```
 
----
-
 ## 4. Temporary Override Procedure
 
 Occasionally, an architectural refactor legitimately reduces statement counts or temporarily shifts coverage before follow-up tests land (for example, deprecating an adapter or splitting a package).
@@ -124,8 +116,6 @@ pnpm coverage:ratchet --allow-drop --override-reason "Deprecating legacy token f
 ```
 
 > **Policy:** Any ratchet override must be accompanied by an explicit reason linking to a tracked GitHub issue. CI highlights overrides with a `Coverage ratchet override applied` banner in the PR step summary.
-
----
 
 ## 5. Architectural Decisions & Alternatives Rejected
 

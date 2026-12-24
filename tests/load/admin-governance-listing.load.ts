@@ -22,9 +22,9 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { describe, expect, it } from "vitest";
 
 /**
- * Load model for Phase 16's admin and governance listing routes.
+ * Load model for the admin and governance listing routes.
  *
- * The production permission-decision cache (#401), batched read paths (#399), and k6 harness (#404)
+ * The production permission-decision cache, batched read paths, and k6 harness
  * are not merged on main yet. Rather than publish invented wall-clock numbers, this harness sends
  * real requests through the real Fastify route handlers with an instrumented in-memory store,
  * counts the database round trips each route performs under both feature settings, and feeds those

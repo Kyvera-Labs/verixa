@@ -50,7 +50,7 @@ is told exactly what someone who mistypes their password is told, and neither
 is told which. That is a real usability cost and it is accepted deliberately,
 not overlooked.
 
-The place it gets resolved is password reset (Issue 069), which has the same
+The place it gets resolved is password reset, which has the same
 property for the same reason: it always reports "if that address has an
 account, we've sent a link", and the actual answer arrives over a channel that
 has already proven the recipient controls the address.
@@ -89,8 +89,7 @@ than this threat warrants at this stage.
 
 The claim made here is narrower and true: **the obvious order-of-magnitude
 difference is gone.** The attacks that scale against the remainder are
-addressed from the other side, by account lockout (Issue 067) and rate limiting
-(Phase 15), which make the volume of attempts an enumeration attack needs
+addressed from the other side, by account lockout and rate limiting, which make the volume of attempts an enumeration attack needs
 impractical regardless of what each one leaks.
 
 ## Ordering: password first, status second
@@ -105,7 +104,7 @@ exist" to anyone who asks. Verifying first means a suspended account fails
 exactly like a wrong password does.
 
 `pending` users **can** authenticate. Registration leaves a user pending until
-their email is verified (Issue 068), so refusing them would mean nobody could
+their email is verified, so refusing them would mean nobody could
 sign in after signing up. Email verification gates what an account may _do_,
 not whether its owner may prove who they are; conflating the two produces a
 product that cannot tell an unverified user why they are stuck. Authorization
@@ -136,7 +135,7 @@ The cap matters as much as the growth. Unbounded backoff is a denial of
 service handed to attackers: anyone who knows an address could lock its owner
 out for years by failing enough times. With a ceiling, lockout stays a speed
 bump for the attacker rather than a weapon against the user — and account
-recovery (Issue 069) is the escape hatch that makes even the ceiling
+recovery is the escape hatch that makes even the ceiling
 survivable.
 
 ### The tension with enumeration resistance, and how it is resolved
@@ -211,7 +210,7 @@ When the rate limit is exceeded, the use case throws an error containing
 `resetAt` (when the limit resets) and `limit` (the maximum allowed).
 The transport layer (HTTP controller) maps this to 429 Too Many Requests.
 
-### Adding Real Implementation (Phase 15)
+### Adding Real Implementation
 
 Implement the `RateLimiter` port and inject via DI container.
 No changes to use cases required — the seam is already wired.
@@ -402,7 +401,7 @@ The credentials bounded context must not depend on MFA internals. Using an inter
 ## Change Password (Credential Rotation)
 
 An authenticated user can change their own password by providing their current
-password for re-authentication. Distinct from password reset (Issue 070), which
+password for re-authentication. Distinct from password reset, which
 addresses account compromise.
 
 ### Flow
@@ -437,7 +436,7 @@ must be invalidated.
 
 `PasswordChanged` — emitted after successful credential rotation.
 
-Consumed by: audit log (Phase 10), future session invalidation triggers
+Consumed by: audit log, future session invalidation triggers
 (Phase 15+), MFA re-verification requirements (Phase 06+).
 
 ### Error Handling
@@ -589,7 +588,7 @@ When a user has lost all MFA methods and backup codes, an administrator initiate
 
 The recovery cannot be self-triggered: the use case always requires a non-empty `actorAdminId` distinct from the user, enforcing that a human admin with elevated access authorises each recovery event.
 
-## Refresh-Token Rate Limiting & Oracle Prevention (Issue 295)
+## Refresh-Token Rate Limiting & Oracle Prevention
 
 The session token refresh endpoint (`POST /auth/refresh`) is a high-value abuse surface. While initial login requires full credentials, refresh token exchange issues fresh access tokens directly from an existing refresh token. Without strict rate limiting, attackers can exploit this endpoint for rapid-fire token enumeration, token guessing, or replay attempts against rotating tokens.
 
@@ -603,7 +602,7 @@ To prevent timing oracles and database resource exhaustion, the `RateLimiter` is
 
 Any subsequent token verification failure (e.g. invalid token, unknown hash, or revoked session) records a failure on the rate-limiter identifier (client IP or token hash), tightening throttle pressure against distributed enumeration sweeps. A successful token exchange resets the throttle state.
 
-## MFA Verification Rate Limiting & Code-Space Protection (Issue 296)
+## MFA Verification Rate Limiting & Code-Space Protection
 
 Multi-factor authentication codes (such as standard RFC 6238 6-digit TOTP codes) have a limited search space: exactly $10^6$ possible values. Within a standard 30-second time window (or extended drift window), an attacker who has compromised a user's password could attempt to brute-force the second factor if the verification endpoint allowed high-frequency submissions.
 
@@ -626,13 +625,13 @@ The attempt budget is configured tightly (default: 5 attempts per 60-second wind
   use case. A verification decision is recorded attribution plus reason for
   the same auditability this document argues for on the authentication side.
 
-## Phase 15 Rate-Limiting Retrofit (Issue 294)
+## Phase 15 Rate-Limiting Retrofit
 
 In Phase 15, the credential endpoints introduced during Phase 04 (`/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`) are fully retrofitted with production-grade rate limiting and CAPTCHA escalation.
 
 ### The Seam Design Payoff
 
-During Phase 04 (Issue 074), all four use cases were designed to accept an injectable `RateLimiter` port in their constructors, initially wired to `NoopRateLimiter`. Because the seam was established upfront:
+During Phase 04, all four use cases were designed to accept an injectable `RateLimiter` port in their constructors, initially wired to `NoopRateLimiter`. Because the seam was established upfront:
 
 - **Zero Use-Case Churn**: Not a single line of business logic inside `AuthenticateWithPassword`, `RegisterUserWithPassword`, `RequestPasswordReset`, or `ConfirmPasswordReset` was altered during the Phase 15 retrofit.
 - **Pure Composition-Root Wiring**: The production rate limiter (`ProductionCredentialRateLimiter`, combining composite IP/account bucket tracking and `CaptchaTriggerPolicy`) is bound cleanly in `apps/api/src/composition-root.ts`.
@@ -649,7 +648,7 @@ When a client exceeds the allocated attempt quota:
    - `X-RateLimit-Reset`: Wall-clock Unix timestamp in seconds when the quota resets.
    - `Retry-After`: Non-negative decimal integer representing seconds until back-off expires.
 
-## Credential Email Delivery Wiring (Issue 217)
+## Credential Email Delivery Wiring
 
 Credential verification and password reset flows deliver emails through `NotificationCredentialNotifier` (`@verixa/notifications`), wired in `apps/api/src/composition-root.ts` in place of `NullCredentialNotifier`.
 

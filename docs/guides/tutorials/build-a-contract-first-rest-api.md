@@ -12,8 +12,6 @@ Every concept described here is backed by real code and automated tests in the r
 - Use case orchestration: [`packages/credentials/application/use-cases/register-user-with-password.ts`](file:///C:/DripsWave/verixa/packages/credentials/application/use-cases/register-user-with-password.ts)
 - OpenAPI contract testing: [`apps/api/tests/contract/openapi-contract.test.ts`](file:///C:/DripsWave/verixa/apps/api/tests/contract/openapi-contract.test.ts)
 
----
-
 ## 1. Architectural Philosophy: The Separation of HTTP and Domain
 
 In a clean architecture codebase, the HTTP layer is an adapter at the outermost ring. It has three specific responsibilities:
@@ -34,8 +32,6 @@ flowchart LR
     UseCase -->|Result / Error| Route
     Route -->|Serialize Response| Client
 ```
-
----
 
 ## 2. OpenAPI-First and the Zod-to-OpenAPI Bridge
 
@@ -85,8 +81,6 @@ app.post<{ Body: RegisterBody }>(
 
 [`enforceRegisteredRouteSchemas`](file:///C:/DripsWave/verixa/apps/api/src/openapi/zod-registry.ts#L57-L79) hooks into Fastify's `onRoute` event to reject any route declaring inline, unregistered schemas. This guarantees every request body or query parameter structure is registered as an OpenAPI component.
 
----
-
 ## 3. The Standard Error Contract (RFC 7807)
 
 Clients should never have to guess the shape of an error. If some endpoints return `{ error: "message" }`, others `{ message: "...", code: 400 }`, and validation failures return `{ errors: [] }`, clients are forced to write brittle parsing logic.
@@ -114,8 +108,6 @@ Key invariants:
 - **Human-readable message**: `message` can be reworded for clarity at any time without breaking API clients.
 - **Correlation ID tracking**: `requestId` is always included, allowing client developers to reference server logs effortlessly.
 - **Never leak stack traces**: Even under unexpected internal errors (500), technical stack traces and SQL queries are logged internally but stripped from the HTTP response.
-
----
 
 ## 4. End-to-End Walkthrough: User Registration
 
@@ -205,8 +197,6 @@ The route handler extracts safe user properties. Notice:
 - Dates are converted to ISO 8601 strings (`createdAt.toISOString()`).
 - The response returns HTTP `201 Created`.
 
----
-
 ## 5. Cursor-Based Pagination
 
 For collections (`GET /admin/roles`, `GET /admin/users`), offset pagination (`LIMIT / OFFSET`) scales poorly on large tables ($O(N)$ row skips) and suffers from page-drift anomalies when rows are inserted or deleted between requests.
@@ -227,8 +217,6 @@ Verixa adopts cursor-based pagination:
   ```
 - Fastify route schemas enforce maximum limit caps (`max: 100`) to prevent resource exhaustion attacks.
 
----
-
 ## 6. Authentication & API-Key Verification
 
 The REST layer supports both session-based authentication and machine-to-machine API key authorization:
@@ -237,8 +225,6 @@ The REST layer supports both session-based authentication and machine-to-machine
 2. **Constant-Time Validation**: For API keys, tokens are verified against stored hashes using `crypto.timingSafeEqual` to eliminate timing side-channels.
 3. **Principal Resolution**: Once verified, a `Principal` context is attached to the request (`request.principal = { userId, organizationId, permissions }`).
 4. **Route Guards**: Administrative endpoints invoke guards like `requirePermission(request, reply, "roles:read")` before executing handlers.
-
----
 
 ## 7. Versioning Strategy
 
@@ -249,8 +235,6 @@ Verixa uses URI path prefixing for major API versions:
 - Breaking changes (field removals, semantic changes to status codes) trigger a new version prefix (`/v2`).
 
 Route files are modularized under `src/routes/` and mounted cleanly onto the Fastify instance via [`apps/api/src/composition/register-routes.ts`](file:///C:/DripsWave/verixa/apps/api/src/composition/register-routes.ts).
-
----
 
 ## 8. Summary Checklist for New REST Endpoints
 

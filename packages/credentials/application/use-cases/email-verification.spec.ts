@@ -39,7 +39,7 @@ class CapturingNotifier implements CredentialNotifier {
   }
 }
 
-describe("email verification (Issue 068)", () => {
+describe("email verification", () => {
   let unitOfWork: InMemoryCredentialsUnitOfWork;
   let tokens: InMemoryEmailVerificationTokenRepository;
   let notifier: CapturingNotifier;

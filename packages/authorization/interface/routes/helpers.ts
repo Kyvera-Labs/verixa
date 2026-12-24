@@ -8,7 +8,7 @@ import type { AuthenticatedPrincipal } from "../guards/require-permission.js";
 
 /**
  * Standard API error envelope matching `apps/api/src/http/error-response.ts`
- * (Issue 223). Every failure returned by `/v1/authorization` uses this exact
+ *. Every failure returned by `/v1/authorization` uses this exact
  * shape so clients never need endpoint-specific error parsing.
  */
 export interface StandardErrorBody {
@@ -38,8 +38,8 @@ export type RequestMaybeWithPrincipal = FastifyRequest & {
  * authentication hook sets. Client-supplied headers such as `x-user-id` and
  * `x-organization-id` are never trusted: any caller could set them to an
  * administrator's ID and then assign roles or grant permissions, which is the
- * transport-layer bypass Issue 169 rules out. Until verified authentication from
- * the access token lands (Issue 708), these routes stay unwired in production.
+ * transport-layer bypass these routes must rule out. Until verified authentication from
+ * the access token lands, these routes stay unwired in production.
  */
 export function resolveCaller(request: RequestMaybeWithPrincipal): CallerIdentity | undefined {
   if (!request.principal?.userId) {
@@ -119,7 +119,7 @@ export async function requireRoutePermission(
 }
 
 /**
- * Maps Phase 07 use-case domain errors to the platform's standard HTTP status
+ * Maps authorization use-case domain errors to the platform's standard HTTP status
  * codes and error envelope. Internal/unknown errors are logged and never
  * returned verbatim.
  */

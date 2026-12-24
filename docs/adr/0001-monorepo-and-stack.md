@@ -21,7 +21,7 @@ API, while staying approachable for contributors learning backend engineering.
 - **Fastify** as the HTTP framework for `apps/api`: schema-first, fast, and
   close enough to plain functions/objects to stay beginner-friendly, unlike
   heavier decorator/DI-based frameworks.
-- **PostgreSQL via Prisma** for persistence once introduced (Phase 03):
+- **PostgreSQL via Prisma** for persistence once introduced:
   generated types keep the domain layer honest, and the schema file doubles as
   living documentation.
 - **Vitest** for unit and integration tests, **Supertest** for HTTP-level

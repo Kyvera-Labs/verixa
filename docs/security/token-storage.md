@@ -5,7 +5,7 @@ hashes. This applies to every secret a holder can present to prove
 something: invitation tokens, password-reset tokens, email-verification
 tokens, API keys, session refresh tokens.
 
-Verixa's first application of this is the invitation token (Issue 045).
+Verixa's first application of this is the invitation token.
 
 ## The rule
 
@@ -42,7 +42,7 @@ in a bug report. Hashing means every one of those yields nothing usable.
 
 ## Why SHA-256 here, not argon2
 
-Passwords will use argon2 (Phase 04). Invitation tokens use plain SHA-256.
+Passwords will use argon2. Invitation tokens use plain SHA-256.
 That difference is deliberate, and the reasoning generalizes.
 
 A slow, memory-hard KDF like argon2 exists to defend **low-entropy secrets

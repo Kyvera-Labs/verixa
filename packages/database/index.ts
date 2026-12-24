@@ -191,7 +191,7 @@ export interface SlowQueryEntry {
   readonly target: string;
 }
 
-/** Options for Prisma query-event slow-query capture (Issue #396 / roadmap 442). */
+/** Options for Prisma query-event slow-query capture. */
 export interface SlowQueryOptions {
   /** Enables Prisma `query` event emission. Should be `false` in production. */
   readonly enabled: boolean;

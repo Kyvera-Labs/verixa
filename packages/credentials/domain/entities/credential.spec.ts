@@ -88,7 +88,7 @@ describe("Credential", () => {
     });
   });
 
-  describe("password history — isPasswordReused (Issue 072)", () => {
+  describe("password history — isPasswordReused", () => {
     // Use fast parameters for testing; production uses OWASP defaults
     const FAST = { memoryCost: 64, timeCost: 1, parallelism: 1 };
     let hasher: Argon2PasswordHasher;
@@ -246,7 +246,7 @@ describe("Credential", () => {
     });
   });
 
-  describe("password history — rotatePassword (Issue 072)", () => {
+  describe("password history — rotatePassword", () => {
     const FAST = { memoryCost: 64, timeCost: 1, parallelism: 1 };
     let hasher: Argon2PasswordHasher;
     let hashA: string;

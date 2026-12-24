@@ -118,8 +118,8 @@ function toRecordCommand(event: AbuseAuditEvent): AbuseAuditRecordCommand {
 }
 
 /**
- * Emits Phase 15 abuse signals (`RateLimitExceeded`, `CaptchaChallengeIssued`,
- * `AnomalyFlagged`) into Phase 10's append-only audit log via its ingestion port.
+ * Emits abuse signals (`RateLimitExceeded`, `CaptchaChallengeIssued`,
+ * `AnomalyFlagged`) into the append-only audit log via its ingestion port.
  */
 export class AbuseAuditEmitter {
   readonly #recorder: AbuseAuditRecorderPort;

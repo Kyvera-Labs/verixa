@@ -4,8 +4,6 @@ This document defines the threat model for Verixa's REST API layer (`apps/api`),
 
 Verixa is security infrastructure. The API layer is the public perimeter through which all external actors—authenticated users, administrators, automated machine clients, and unauthenticated attackers—interact with identity, authentication, session, verification, and authorization domains.
 
----
-
 ## 1. System Model and Trust Boundaries
 
 The REST API layer exposes domain use cases over HTTP using Fastify. It maintains a strict separation of concerns:
@@ -20,8 +18,6 @@ The REST API layer exposes domain use cases over HTTP using Fastify. It maintain
 2. **Fastify Route Handler $\leftrightarrow$ Application Use Case**: Validated boundary. Requests crossing into domain use cases must conform to validated schemas and authenticated principal contexts.
 3. **Application Use Case $\leftrightarrow$ Persistence / Infrastructure**: Trusted internal boundary. Use cases enforce domain invariants and interact with repositories via abstracted domain interfaces.
 
----
-
 ## 2. Threat Analysis (STRIDE)
 
 | Threat Category            | Threat Description                                                                          | Affected Surface                                                                               | Inherent Risk | Mitigations Implemented                                                                                                                                                                                                         | Verification / Test Reference                                                                                                            |
@@ -32,8 +28,6 @@ The REST API layer exposes domain use cases over HTTP using Fastify. It maintain
 | **I**nformation Disclosure | Broken Object-Level Authorization (BOLA/IDOR), User Enumeration, Leaked Stack Traces        | Error handling, User role query (`/admin/users/:userId/roles`), Password login (`/auth/login`) | **Critical**  | Organization-scoped query validation preventing cross-tenant role/user reads; constant-time dummy password hashing for non-existent users; normalized RFC 7807 error responses omitting stack traces                            | `packages/authorization/interface/bola-regression.spec.ts`, `docs/security/authentication-flows.md`                                      |
 | **D**enial of Service      | Excessive payload size, Unbounded pagination, Hash-DoS, Replay attacks                      | Ingestion endpoints, List endpoints (`GET /admin/roles`, `GET /admin/users`), Login hashing    | **High**      | Fastify payload body limits (max 1MB); enforced pagination caps (maximum page size 100 with cursor pagination); Argon2 rate-limiting and account lockouts                                                                       | `apps/api/src/app.ts`, `packages/authorization/interface/admin-roles.routes.ts`                                                          |
 | **E**levation of Privilege | Broken Function-Level Authorization (BFLA), Missing permission guards, Privilege escalation | Admin role assignment, System role mutation (`/admin/roles/:roleId`)                           | **Critical**  | Granular permission guards (`requirePermission("roles:write")`, `requirePermission("roles:read")`); immutability of system roles (`isSystemRole` protected against modification or deletion)                                    | `packages/authorization/interface/guards/require-permission.spec.ts`, `packages/authorization/application/use-cases/create-role.spec.ts` |
-
----
 
 ## 3. Detailed Threat Vectors & Architectural Mitigations
 
@@ -74,8 +68,6 @@ The REST API layer exposes domain use cases over HTTP using Fastify. It maintain
   - Time-limited JWTs and session tokens with explicit expiration timestamps (`exp`) and not-before claims (`nbf`).
   - Revocation lists and versioned session counters checked during authentication hook execution.
 
----
-
 ## 4. Verification and Security Testing
 
 Security controls within Verixa are verified continuously across multiple testing tiers:
@@ -84,8 +76,6 @@ Security controls within Verixa are verified continuously across multiple testin
 2. **Route Guard & Hook Tests**: Verify unauthorized callers without proper permissions (`roles:read`, `roles:write`) receive HTTP 403 Forbidden (`packages/authorization/interface/guards/require-permission.spec.ts`).
 3. **BOLA Regression Suite**: Validates isolation between organizations on role inspection and assignment endpoints (`packages/authorization/interface/bola-regression.spec.ts`).
 4. **OpenAPI Contract Validation**: Ensures response status codes and schemas strictly match documented security definitions without leaking undeclared fields (`apps/api/tests/contract/openapi-contract.test.ts`).
-
----
 
 ## 5. References and Related Documentation
 

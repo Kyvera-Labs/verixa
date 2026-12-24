@@ -16,7 +16,7 @@ function resolved(value: string): Promise<string> {
   return Promise.resolve(value);
 }
 
-describe("HTTPS edge smoke test (Issue 387 / #499)", () => {
+describe("HTTPS edge smoke test", () => {
   it("runs certificate generation, stack start, both probes and cleanup in order", () => {
     const commands = tlsSmokeCommands(OPTIONS).map((command) => command.name);
     expect(commands).toEqual([

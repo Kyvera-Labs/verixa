@@ -1,4 +1,4 @@
-// Fixture: security/detect-buffer-noassert (Issue 208).
+// Fixture: security/detect-buffer-noassert.
 //
 // The `noAssert` argument skips the bounds check, so a short buffer reads
 // memory that is not the caller's to read.

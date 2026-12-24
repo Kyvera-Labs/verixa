@@ -1,4 +1,4 @@
-# DPIA: identity verification (Phase 09)
+# DPIA: identity verification
 
 This is the [DPIA template](./dpia-template.md) applied to the identity
 verification workflow in `packages/verification`. It exists as a reference for

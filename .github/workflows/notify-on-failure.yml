@@ -1,6 +1,6 @@
 name: CI Observability & Failure Notifications
 
-# Phase 19 (Issue 379) — CI/CD Pipeline Observability & Failure Notifications.
+# CI/CD pipeline observability and failure notifications.
 #
 # Proactively surfaces CI, release, and deploy failures on the `main` branch
 # via adapter-based notifications (Slack, Discord, generic webhook) rather

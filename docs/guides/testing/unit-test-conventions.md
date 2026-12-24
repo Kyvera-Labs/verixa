@@ -454,8 +454,6 @@ aliasing bug only shows up when someone hoists a builder into a `const` shared
 by several tests, which is exactly the reuse a builder invites. The builder
 spec includes a test for it.
 
----
-
 ## Test doubles and the in-memory fake registry (`@verixa/testing-kit`)
 
 Verixa follows Ports and Adapters (Hexagonal Architecture). Application use cases depend strictly on abstract repository and service ports. For unit testing, we prefer **In-Memory Fakes** over mocks or stubs.

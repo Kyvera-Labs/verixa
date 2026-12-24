@@ -6,8 +6,8 @@
 # a test that truncates a table or a developer's half-finished manual
 # migration can silently corrupt the other's state. One Postgres *server*,
 # two logically separate databases, is enough isolation for local
-# development; Issue 047 replaces this with fully ephemeral per-test-run
-# containers (Testcontainers) for CI/automated runs.
+# development. CI and the Testcontainers suites use ephemeral per-run
+# containers instead.
 set -e
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL

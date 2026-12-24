@@ -162,7 +162,7 @@ existing benchmark and query-plan tests are the first place to look.
 
 ## Limitations
 
-The auth and admin load-test reports tracked separately (#405 and #406) were
+The auth and admin load-test reports tracked separately were
 still open when these measurements were taken, so this document does not
 substitute for them.
 The numbers are loopback measurements on one laptop; production network

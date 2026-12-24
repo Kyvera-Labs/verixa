@@ -50,6 +50,8 @@ of a linter. The rules that matter catch real defects:
 
 ## Pre-commit / CI
 
-Local pre-commit enforcement (Husky + lint-staged) and the CI lint job land in
-later issues (009, 011) and will run these same two commands — nothing
-CI-specific is introduced there.
+The Husky pre-commit hook runs lint-staged, which applies `eslint --fix` to
+staged TypeScript files and `prettier --write` to staged source, JSON,
+Markdown and YAML files, then runs `pnpm typecheck` across the workspace.
+CI runs `pnpm lint` and `pnpm format:check` on the whole tree, so a commit
+that skips the hook still fails the same rules in the pull request.

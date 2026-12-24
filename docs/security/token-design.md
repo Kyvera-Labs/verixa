@@ -1,6 +1,6 @@
 # Access Token Design & JWT Implementation
 
-**Issue:** #24 (Roadmap 084) — JWT access token design & signing service  
+**Issue:** #24 — JWT access token design & signing service  
 **Phase:** Phase 05 — Sessions & Tokens
 
 This document covers the design and implementation of short-lived, stateless-verifiable access tokens in Verixa.
@@ -12,7 +12,7 @@ Access tokens prove a user's identity and session validity to downstream service
 The split accomplishes two goals:
 
 1. **Stateless verification:** Any service with the public key can verify an access token without contacting the auth service or a database.
-2. **Immediate revocation:** A session revocation is recorded immediately; downstream verifiers check a revocation list (Issue 088) after signature verification succeeds.
+2. **Immediate revocation:** A session revocation is recorded immediately; downstream verifiers check a revocation list after signature verification succeeds.
 
 ## The Claim Set: sub, sid, orgId, iat, exp, kid
 
@@ -34,13 +34,13 @@ The split accomplishes two goals:
 | **orgId** (organization) | string         | The tenant/organization        | Multi-tenancy: scope queries without a user lookup         |
 | **iat** (issued at)      | Unix timestamp | When the token was signed      | Detect clock skew; validate freshness                      |
 | **exp** (expiration)     | Unix timestamp | When the token expires         | Verifiers reject tokens where `exp ≤ now`                  |
-| **kid** (key ID)         | string         | Which signing key was used     | Enable zero-downtime key rotation (Issue 085)              |
+| **kid** (key ID)         | string         | Which signing key was used     | Enable zero-downtime key rotation                          |
 
 ## Why This Claim Set Is Minimal
 
 The key insight: **access tokens are short-lived and stale.** If we embedded roles, permissions, or other fine-grained authorization data, that data would become stale the moment a permission changed. The user's token would still grant the old permission until it expired or was explicitly refreshed.
 
-Instead, Verixa defers fine-grained authorization to a **policy engine** (Phase 08) that queries fresh data from the database on each request. The token carries only enough to:
+Instead, Verixa defers fine-grained authorization to a **policy engine** that queries fresh data from the database on each request. The token carries only enough to:
 
 1. **Route the request:** Know which user and organization the request is for.
 2. **Check revocation:** Know which session the token belongs to, so a revoked session can be checked.
@@ -138,7 +138,7 @@ Signing keys must eventually be rotated:
 
 When a new key pair is created, tokens issued moments before the rotation are still valid (they have the old key ID in their `kid` header). If the old key is deleted immediately, verification of those tokens fails.
 
-### The Solution (Issue 085)
+### The Solution
 
 1. Both the old and new public keys are published simultaneously.
 2. Verifiers use the token's `kid` header to look up which key to use.
@@ -146,7 +146,7 @@ When a new key pair is created, tokens issued moments before the rotation are st
 
 This is standard practice (RFC 7517, JWKS) and enables zero-downtime rotation.
 
-## Refresh Tokens: Stateful, Revocable, Opaque (Issue 086)
+## Refresh Tokens: Stateful, Revocable, Opaque
 
 Refresh tokens are **not JWTs**. They're high-entropy opaque strings, hashed before storage, and revocable.
 
@@ -174,7 +174,7 @@ A refresh token is fundamentally different from an access token in its operation
 
 3. **Opacity prevents information leakage:** A JWT in a database dump reveals its claims (user ID, organization ID, session ID) even if expired or revoked. An opaque token reveals nothing — the token itself is valueless without the stored hash.
 
-4. **Simplifies token rotation:** Refresh token rotation (Issue 089) is simpler without JWT semantics. Issue the new token, invalidate the old one in the database, done. No claim versioning, no signature-related concerns.
+4. **Simplifies token rotation:** Refresh token rotation is simpler without JWT semantics. Issue the new token, invalidate the old one in the database, done. No claim versioning, no signature-related concerns.
 
 ### Implementation: Format and Storage
 
@@ -200,7 +200,7 @@ A refresh token is fundamentally different from an access token in its operation
 - Repository or use case can expose a `compare(token, refreshToken)` method that uses timing-safe comparison
 - Domain entity provides the hash; comparison logic belongs above the domain
 
-### Comparison to Passwords (Issue 061)
+### Comparison to Passwords
 
 Refresh token storage mirrors password storage:
 
@@ -210,14 +210,14 @@ Refresh token storage mirrors password storage:
 
 Unlike passwords, tokens are **ephemeral and automatically rotated:**
 
-- Compromised tokens are rotated (Issue 089) rather than requiring user action
+- Compromised tokens are rotated rather than requiring user action
 - User is never told "your refresh token was compromised, reset it" — they just refresh transparently and get a new one
 
-## Refresh Token Rotation (Issue 089)
+## Refresh Token Rotation
 
 Every time a refresh token is used, a new one is issued and the old one is immediately invalidated. This limits the usefulness of a stolen refresh token to a single request.
 
-## Theft Detection: Reuse Detection (Issue 090)
+## Theft Detection: Reuse Detection
 
 If a refresh token that has already been rotated (superseded) is presented again, it's evidence of theft:
 
@@ -247,8 +247,8 @@ This turns token rotation from a hygiene measure (limits exposure window) into a
 
 - **Opaque and hashed:** Stored as SHA-256 hash only. A stolen database dump doesn't yield usable tokens — only hashes.
 - **High entropy:** 256 bits, making brute-force guessing infeasible even with offline attacks.
-- **Rotate-on-use:** Every time a refresh token is used, a new one is issued and the old one is immediately revoked (Issue 089). Attacker's window to use a stolen token is bounded to the time until next refresh.
-- **Reuse detection (Issue 090):** If a superseded token is presented again, the entire token family and session are revoked, and a security event is emitted. This detects theft actively and limits damage.
+- **Rotate-on-use:** Every time a refresh token is used, a new one is issued and the old one is immediately revoked. Attacker's window to use a stolen token is bounded to the time until next refresh.
+- **Reuse detection:** If a superseded token is presented again, the entire token family and session are revoked, and a security event is emitted. This detects theft actively and limits damage.
 
 ### Threat: Token Forgery
 
@@ -335,8 +335,8 @@ All tests are unit tests (no database, no external services) and fail without th
 - [ ] Private signing keys are stored in a secure config store (environment variables, HSM, etc.).
 - [ ] Public verification keys are available to all services that need to verify tokens.
 - [ ] Key rotation procedure is tested (new keys can coexist with old for a grace period).
-- [ ] Revocation via deny-list (Issue 088) is implemented.
-- [ ] Token reuse detection (Issue 090) is implemented.
+- [ ] Revocation via deny-list is implemented.
+- [ ] Token reuse detection is implemented.
 - [ ] Tokens are never logged or stored unredacted in audit logs.
 - [ ] Access token TTL is appropriate for the deployment's risk profile (15 minutes is a recommendation, not a requirement).
 
@@ -348,9 +348,9 @@ All tests are unit tests (no database, no external services) and fail without th
 - **OpenID Connect Core:** https://openid.net/specs/openid-connect-core-1_0.html
 - **OWASP Token Security:** https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html
 
-## Theft Detection: Reuse Detection (Issue 090)
+## Theft Detection: Reuse Detection
 
-Refresh tokens carry an optional `familyId` linking them to a rotation chain. When a token is rotated (Issue 089), the new token carries the same family ID. If an old token is presented after it's been superseded, it's evidence of theft:
+Refresh tokens carry an optional `familyId` linking them to a rotation chain. When a token is rotated, the new token carries the same family ID. If an old token is presented after it's been superseded, it's evidence of theft:
 
 1. The entire token family (all tokens descended from the stolen one) is revoked.
 2. The session is revoked.
@@ -373,7 +373,7 @@ much as the mechanics — _why_ each decision was made and what was rejected.
 
 This document grows with Phase 05 (`packages/sessions`). Today it covers the
 pieces that have landed: the access-token format and signer, signing-key
-rotation (Issue 085), and the revocation deny-list (Issue 088). The session
+rotation, and the revocation deny-list. The session
 aggregate, refresh tokens, and the issue/refresh/logout use cases are described
 in their own issues as they arrive.
 
@@ -392,7 +392,7 @@ A session is backed by two tokens with deliberately opposite designs:
   database round trip. That is what makes it cheap enough to check on every
   request. The price is that it cannot be individually un-issued before it
   expires.
-- The **refresh token** (Issue 086) is long-lived and **stateful**. It is an
+- The **refresh token** is long-lived and **stateful**. It is an
   opaque, hashed, revocable value used only to obtain new access tokens.
 
 The split exists so the token checked constantly is the cheap one, and the token
@@ -434,7 +434,7 @@ where the "signature" is just an HMAC of that public key. An open-ended verifier
 is the classic JWT footgun; the fix is to never let the token choose the
 algorithm.
 
-## Key management & rotation (Issue 085)
+## Key management & rotation
 
 **Goal: rotate the signing key without invalidating tokens issued moments
 before the rotation, and without logging anyone out.**
@@ -495,7 +495,7 @@ reason `unknown_key`). Both are pinned by tests in `jwt-token-signer.spec.ts`.
 The `kid` pattern is also what a JWKS endpoint publishes, so this design extends
 directly to multi-service verification later without rework.
 
-## Revocation deny-list (Issue 088)
+## Revocation deny-list
 
 **Goal: make a revoked session's still-unexpired access tokens stop working
 immediately, without giving up the stateless-verification property that made

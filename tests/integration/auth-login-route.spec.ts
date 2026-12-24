@@ -216,7 +216,7 @@ describe.skipIf(!available)("POST /auth/login", () => {
     });
   });
 
-  describe("lockout over HTTP (Issue 067)", () => {
+  describe("lockout over HTTP", () => {
     // Uses the production policy — five failures — rather than injecting a
     // tighter one, because what is being tested here is the wire behaviour of
     // the container as it is actually wired, not the threshold arithmetic.

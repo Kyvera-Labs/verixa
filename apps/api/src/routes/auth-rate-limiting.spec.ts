@@ -12,7 +12,7 @@ interface ApiErrorBody {
   error: { code: string; message: string; requestId?: string };
 }
 
-describe("Auth routes rate limiting retrofit (Issue 294)", () => {
+describe("Auth routes rate limiting retrofit", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {

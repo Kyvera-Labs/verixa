@@ -713,7 +713,7 @@ state, and failure counter. They are separate aggregates, separately persisted.
    They sign in via OAuth only. No nullable password column, no "is this
    account password-protected" guard needed everywhere.
 
-2. **Passkey-only accounts (Phase 09):** In the future, a user might have a
+2. **Passkey-only accounts:** In the future, a user might have a
    passkey but no password. The same structure works: `Credential` is not
    created.
 

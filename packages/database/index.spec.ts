@@ -210,7 +210,7 @@ describe("createPrismaClient", () => {
   });
 });
 
-describe("slow-query logging (Issue #396)", () => {
+describe("slow-query logging", () => {
   it("logs only queries at or above the configured threshold", () => {
     const logged: SlowQueryEntry[] = [];
     const handler = createSlowQueryHandler({

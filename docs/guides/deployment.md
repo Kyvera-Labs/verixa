@@ -9,8 +9,6 @@ from code, declarative configuration via environment variables, stateless dispos
 processes with fast startup and graceful shutdown, and parity between development,
 testing, staging, and production environments.
 
----
-
 ## Environment Configuration Matrix
 
 The matrix below is the single source of truth for all environment variables consumed
@@ -67,8 +65,6 @@ not documented in this matrix will fail the CI build.
 | `OTEL_EXPORTER_OTLP_HEADERS`           | `comma-separated key=value`                            |   No    | `""`                                             | `""`                                                  | `""` (or collector auth headers)  | Injected if auth required      | Optional headers sent with OTLP export requests (e.g. `Authorization=Bearer ...`).                                  |
 | `OTEL_TRACES_SAMPLER_RATE`             | `number (0-1)`                                         |   No    | `1.0` (100%)                                     | `0.0` (0%)                                            | `0.25`                            | `0.1` (10%)                    | Head-based probabilistic trace sampling rate. Error spans are always force-sampled regardless of rate.              |
 
----
-
 ## Environment-Specific Configuration Templates
 
 Verixa provides explicit, environment-specific configuration templates to eliminate
@@ -102,8 +98,6 @@ Templates in source control use standardized placeholders for sensitive values:
 In automated deployment pipelines, CI checks (`tests/integration/env-templates.spec.ts`)
 verify that every template parses successfully through the Zod schema when placeholder
 values are loaded, guaranteeing templates never drift from schema definitions.
-
----
 
 ## Graceful Shutdown & Container Signal Handling
 
@@ -183,8 +177,6 @@ This guide details the supported production deployment paths for Verixa:
 - **Platform-as-a-Service (PaaS / Fly.io):** Managed container deployment via `infra/docker/platform.toml`.
 
 It also details production requirements for secrets management, pre-deploy migrations, the forward-only migration policy, and the zero-downtime expand/contract schema evolution checklist.
-
----
 
 ## 1. Single-Host Deployment (Docker Compose)
 
@@ -363,8 +355,6 @@ row and a Redis key, takes a backup, recreates the containers **without**
 starts from empty volumes, restores, and asserts both values came back. A
 backup that has never been restored is not a backup.
 
----
-
 ## 2. Platform-as-a-Service (PaaS / Fly.io)
 
 For teams leveraging managed platforms (e.g., Fly.io, Railway, Render), Verixa provides an optimized PaaS configuration manifest in `infra/docker/platform.toml`.
@@ -431,9 +421,7 @@ The platform continuously monitors API instances via the `/health` endpoint:
 
 If a container fails health checks, traffic is diverted to healthy instances automatically.
 
----
-
-## 3. Secrets Management Strategy (Issue 391)
+## 3. Secrets Management Strategy
 
 Verixa adheres to strict zero-leak secrets management: **no production secrets ever live in a committed file, git repository, or container image layer.**
 
@@ -560,9 +548,7 @@ For Doppler users, the CLI injects secrets into the runtime environment:
 doppler run -- docker compose -f docker-compose.prod.yml up -d
 ```
 
----
-
-## 4. Migrations-on-Deploy: Dedicated Pre-Start Step (Issue 392)
+## 4. Migrations-on-Deploy: Dedicated Pre-Start Step
 
 Verixa separates schema migration from application startup: **migrations execute in a dedicated, pre-deploy one-shot step before any API replica boots.**
 
@@ -610,9 +596,7 @@ sequenceDiagram
 2. **Deployment Script:** `infra/docker/scripts/migrate.sh` validates owner credentials and executes `db:migrate:deploy`.
 3. **CI/CD Pipeline:** Deployment pipelines run a `pre-deploy-migrations` job executing `./infra/docker/scripts/migrate.sh` and assert that running the migration runner twice in a row is an idempotent no-op before triggering container rollout.
 
----
-
-## 5. Forward-Only Migration Policy & Rollback Procedure (Issue 393)
+## 5. Forward-Only Migration Policy & Rollback Procedure
 
 Production databases in Verixa follow a **strictly forward-only migration policy**. Auto-generated down-migrations are prohibited in production.
 
@@ -643,9 +627,7 @@ Verixa's CI check (`infra/ci/check-migration-safety.ts`) scans every migration f
 
 - Destructive operations (`DROP TABLE`, `DROP COLUMN`, `DROP SCHEMA`, `TRUNCATE`) are blocked unless accompanied by a documented data-preservation note (`-- DATA PRESERVATION: <details>`).
 
----
-
-## 6. Zero-Downtime Migration Compatibility Checklist (Issue 394)
+## 6. Zero-Downtime Migration Compatibility Checklist
 
 To support zero-downtime rolling deployments, schema changes must obey the **expand/contract pattern**: **"old code, new schema" must always be a valid, operational combination.**
 
@@ -728,15 +710,11 @@ Run the migration safety checker locally before pushing:
 pnpm run check:migration-safety
 ```
 
----
-
 ## 7. Container image tags
 
 The API image is published to `ghcr.io/kyvera-labs/verixa` for merges to `main` and semantic version tags (`vX.Y.Z`). Each build has a `sha-<short-sha>` reference, which is the deployment and rollback identifier: it points to the exact source commit and is never intentionally overwritten. `latest` follows `main` and release tags; a release also receives its `vX.Y.Z` tag.
 
 Use the commit tag in automated deployments. `latest` is convenient for discovery, but moves as new code is published, so a deployment recorded only as `latest` cannot be reproduced or rolled back reliably. Images are built for `linux/amd64` and `linux/arm64` from the same source commit.
-
----
 
 ## 8. Rolling back an application image
 
@@ -757,8 +735,6 @@ API_IMAGE='ghcr.io/kyvera-labs/verixa' \
 The script pulls the requested image, replaces the API container, and waits for `/health`. It reports `/version` so the operator can confirm which build is serving. It does not alter database state. Adapt the container replacement step to the deployment platform when running Kubernetes or another scheduler; the invariant is to point the API deployment at the selected immutable tag, then verify health and version before declaring the rollback complete.
 
 CI exercises this procedure with version A and B images: it starts B, selects A with the same rollback script, and asserts that both the health response and version response match A.
-
----
 
 ## 9. Staging and production deployment workflow
 

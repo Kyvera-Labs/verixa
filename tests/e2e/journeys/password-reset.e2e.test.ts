@@ -79,9 +79,7 @@ describe.skipIf(!available)("E2E Journey: Login -> Forgot Password -> Reset -> L
       data: { status: "active" },
     });
 
-    // -------------------------------------------------------------------------
-    // Step 1: Initial Login with original password
-    // -------------------------------------------------------------------------
+    // Initial Login with original password
     const firstLoginRes = await client.request.post("/auth/login").send({
       email: userEmail,
       password: initialPassword,
@@ -93,9 +91,7 @@ describe.skipIf(!available)("E2E Journey: Login -> Forgot Password -> Reset -> L
     expect(firstLoginBody.email).toBe(userEmail);
     expect(firstLoginBody.status).toBe("active");
 
-    // -------------------------------------------------------------------------
-    // Step 2: Request Password Reset (Forgot Password)
-    // -------------------------------------------------------------------------
+    // Request Password Reset (Forgot Password)
     const forgotRes = await client.request.post("/auth/forgot-password").send({
       email: userEmail,
     });
@@ -117,9 +113,7 @@ describe.skipIf(!available)("E2E Journey: Login -> Forgot Password -> Reset -> L
       },
     });
 
-    // -------------------------------------------------------------------------
-    // Step 3: Complete Password Reset with New Password
-    // -------------------------------------------------------------------------
+    // Complete Password Reset with New Password
     // The endpoint takes the raw token and replaces the password hash
     const resetRes = await client.request.post("/auth/reset-password").send({
       token: issued.rawToken,
@@ -131,9 +125,7 @@ describe.skipIf(!available)("E2E Journey: Login -> Forgot Password -> Reset -> L
     expect(resetBody.status).toBe("ok");
     expect(resetBody.user.id).toBe(userId);
 
-    // -------------------------------------------------------------------------
-    // Step 4: Login with OLD password must be rejected (401)
-    // -------------------------------------------------------------------------
+    // Login with OLD password must be rejected (401)
     const failedLoginRes = await client.request.post("/auth/login").send({
       email: userEmail,
       password: initialPassword,
@@ -141,9 +133,7 @@ describe.skipIf(!available)("E2E Journey: Login -> Forgot Password -> Reset -> L
 
     expect(failedLoginRes.status).toBe(401);
 
-    // -------------------------------------------------------------------------
-    // Step 5: Login with NEW password succeeds (200)
-    // -------------------------------------------------------------------------
+    // Login with NEW password succeeds (200)
     const successLoginRes = await client.request.post("/auth/login").send({
       email: userEmail,
       password: newPassword,

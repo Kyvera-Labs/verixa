@@ -3,7 +3,7 @@
  *
  * Kept as a closed union so context adapters, export filters, and erasure
  * policies agree on one vocabulary. The field-by-field taxonomy for each
- * Prisma model is owned by the classification registry (roadmap Issue 461);
+ * Prisma model is owned by the classification registry;
  * this package consumes the tag shape rather than re-declaring the schema.
  */
 export const DATA_CLASSIFICATIONS = ["public", "internal", "sensitive", "restricted"] as const;

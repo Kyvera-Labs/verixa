@@ -14,7 +14,7 @@ Commits](https://www.conventionalcommits.org/):
 Examples from this repo's own history:
 
 ```
-feat: add structured pino logger to shared-kernel (Issue 008)
+feat: add structured pino logger to shared-kernel
 fix: correct redaction path for nested tokens
 docs: clarify configuration fail-fast behavior
 ```

@@ -5,11 +5,11 @@ import type { RecordAuditEventCommand } from "../use-cases/record-audit-event.js
 import { AuditEventSubscriber } from "./audit-event-subscriber.js";
 
 /**
- * Placeholder for the RBAC RoleAssigned event.
+ * Shape of the `rbac.role.assigned` event this subscriber consumes.
  *
- * This interface defines the expected shape of the RoleAssigned event.
- * When the RBAC package publishes this event, this subscriber will
- * automatically record it in the audit log.
+ * Declared here rather than imported so the audit context does not depend on
+ * the authorization package. Nothing publishes the event yet; the subscriber is
+ * already registered, so audit entries start as soon as a publisher exists.
  */
 export interface RoleAssignedEvent extends DomainEvent {
   readonly eventName: "rbac.role.assigned";
@@ -21,11 +21,11 @@ export interface RoleAssignedEvent extends DomainEvent {
 }
 
 /**
- * Placeholder for the RBAC PermissionGranted event.
+ * Shape of the `rbac.permission.granted` event this subscriber consumes.
  *
- * This interface defines the expected shape of the PermissionGranted event.
- * When the RBAC package publishes this event, this subscriber will
- * automatically record it in the audit log.
+ * Declared here rather than imported so the audit context does not depend on
+ * the authorization package. Nothing publishes the event yet; the subscriber is
+ * already registered, so audit entries start as soon as a publisher exists.
  */
 export interface PermissionGrantedEvent extends DomainEvent {
   readonly eventName: "rbac.permission.granted";

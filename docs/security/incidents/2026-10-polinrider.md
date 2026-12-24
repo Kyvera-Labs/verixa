@@ -1,7 +1,7 @@
 # Incident 2026-10: PolinRider code injection in `eslint.config.mjs`
 
 Post-incident review, following the template in
-[`docs/security/incident-response-runbook.md`](../incident-response-runbook.md).
+[`docs/runbooks/security-incident-response.md`](../../runbooks/security-incident-response.md).
 
 - **Incident lead / responders:** repository maintainer (BigManly4).
 - **Severity:** high. Malicious code designed to run on contributors' machines
@@ -10,7 +10,7 @@ Post-incident review, following the template in
 - **Detected:** 2026-10-17, during local verification of `main`, when ESLint
   crashed parsing `eslint.config.mjs`. Independently reported to the
   maintainers by the Drips Wave program on 2026-10-18.
-- **Contained:** payload removed from `main` on 2026-10-18 (#336); remaining
+- **Contained:** payload removed from `main` on 2026-10-18; remaining
   traces removed and CI gate added in the cleanup pull request on 2026-10-18.
 
 ## Summary
@@ -34,8 +34,8 @@ to `.gitignore` to hide the campaign's push tooling.
 
 ## Impact
 
-- **Confirmed:** the payload was present on `main` from 2026-10-17 (#332) until
-  2026-10-18 (#336), and on the branches of #323–#327, #329 and #333.
+- **Confirmed:** the payload was present on `main` from 2026-10-17 until
+  2026-10-18, and on the branches of #323–#327, #329 and #333.
 - **Not observed — execution:** every version that reached this repository has
   a syntax error where the payload was spliced in (`},;`), so Node cannot parse
   the file and ESLint fails before running any of it. This matches CI, where
@@ -70,14 +70,14 @@ to `.gitignore` to hide the campaign's push tooling.
 - **Merges bypassed CI.** At the time, `main` required no status checks and
   administrators could merge past failing ones. The first infected PR reached
   `main` through a branch merged without its checks passing.
-- **Review did not catch it.** A documentation PR (#325) also changed
+- **Review did not catch it.** A documentation PR also changed
   `eslint.config.mjs` and `.gitignore`. The payload sat past the visible width
   of an editor and of GitHub's diff view.
 - **The repository had no automated check** for this campaign's known signs.
 
 ## Containment and recovery
 
-- Payload removed from `eslint.config.mjs` (#336). The leftover `createRequire`
+- Payload removed from `eslint.config.mjs`. The leftover `createRequire`
   import and `require` binding, which existed only to serve the payload, and
   the three `.gitignore` entries were removed in the cleanup PR.
 - Every branch and every open and recent pull request head was scanned for all

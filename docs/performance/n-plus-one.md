@@ -2,8 +2,6 @@
 
 When a list endpoint fetches `N` parent records in 1 query and then resolves a nested relation (`Organization.users`, `Organization.owner`, `User.organizations`) with 1 query per parent, total database round trips grow as `O(N + 1)` instead of `O(1)`.
 
----
-
 ## 1. Before / After Query-Count Comparison
 
 Consider querying 20 organizations with their members and owners:
@@ -35,8 +33,6 @@ query {
   3. `Organization.owner` deduplicated by unique `ownerId` (1 call when shared, at most `unique(ownerId)` calls)
 
 Verified in `apps/api/src/graphql/n-plus-one.spec.ts` by comparing `N = 2` vs `N = 20` and asserting constant `O(1)` calls to `getUsersByOrganizationIds`.
-
----
 
 ## 2. Why DataLoader / Mercurius Loaders (vs. Eager Denormalized Joins)
 

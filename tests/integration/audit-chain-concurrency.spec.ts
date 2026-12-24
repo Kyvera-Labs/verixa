@@ -42,7 +42,7 @@ const RACER_B_ID = "00000000-0000-4000-9000-00000000a002";
 const RIVAL_ID = "00000000-0000-4000-9000-00000000a003";
 const FORK_ID = "00000000-0000-4000-9000-00000000a004";
 
-describe.skipIf(!available)("audit chain concurrency (Issue #128)", () => {
+describe.skipIf(!available)("audit chain concurrency", () => {
   const prisma = createTestPrismaClient();
 
   const transaction: AuditTransaction = <T>(
@@ -158,7 +158,7 @@ interface PlanRow {
   readonly "QUERY PLAN": string;
 }
 
-describe.skipIf(!available)("audit query index usage (Issue 188)", () => {
+describe.skipIf(!available)("audit query index usage", () => {
   const prisma = createTestPrismaClient();
 
   /**

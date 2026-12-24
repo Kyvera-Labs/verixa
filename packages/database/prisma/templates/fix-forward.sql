@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Verixa Forward-Only Migration Policy: Fix-Forward Migration Template
--- Reference: Issue 393 (#505) / Issue 394 (#506) / docs/guides/deployment.md
+-- Reference: docs/guides/deployment.md
 -- =============================================================================
 --
 -- POLICY OVERVIEW:
