@@ -12,9 +12,9 @@ and horizontal-scale readiness across every bounded context.
 **Acceptance Criteria:** Audit report lists every repository operation with p50/p95 vs. baseline delta; operations regressed >20% are flagged for follow-up issues.
 **Dependencies:** 059
 **Estimated Complexity:** S
-**Files Affected:** `scripts/benchmark-repositories.ts`, `docs/performance/audit-441.md`
+**Files Affected:** `scripts/benchmark-repositories.ts`, `docs/performance/query-performance-audit.md`
 **Tests Required:** N/A (benchmark, not correctness test).
-**Documentation Required:** `docs/performance/audit-441.md`
+**Documentation Required:** `docs/performance/query-performance-audit.md`
 **Educational Notes:** Why performance work must start from measurement, not intuition — "it feels slow" is not an engineering input.
 **Deliverables:** Regression audit report driving the rest of Phase 23.
 

@@ -222,7 +222,7 @@ Delivers the `governance` bounded context: organization administration, a policy
 **Estimated Complexity:** L
 **Files Affected:** `packages/governance/application/use-cases/export-subject-data.ts`, `packages/governance/application/ports/subject-data-source.ts`
 **Tests Required:** Integration tests assembling an export across at least three contexts; test that generation is itself audited.
-**Documentation Required:** `docs/compliance/data-subject-requests.md` (new).
+**Documentation Required:** `docs/privacy/data-subject-requests.md` (new).
 **Educational Notes:** Cross-context aggregation done through each context's own read port (not a shared query joining internal tables) is the bounded-context boundary paying off — governance can serve a cross-cutting need without knowing any other context's internal schema.
 **Deliverables:** Tested data-subject export/erasure workflow.
 
@@ -292,7 +292,7 @@ Delivers the `governance` bounded context: organization administration, a policy
 **Estimated Complexity:** M
 **Files Affected:** `packages/governance/domain/legal-hold.ts`, `packages/governance/application/use-cases/place-legal-hold.ts`, `packages/governance/application/retention-enforcement-job.ts`
 **Tests Required:** Unit tests for hold-checking precedence over rule enforcement; integration test for the overdue-but-held report.
-**Documentation Required:** `docs/compliance/data-subject-requests.md` legal-hold interaction note.
+**Documentation Required:** `docs/privacy/data-subject-requests.md` legal-hold interaction note.
 **Educational Notes:** A visible "overdue but held" report (vs. silent skip) matters because compliance defensibility requires being able to show *why* something wasn't deleted, not just that it wasn't.
 **Deliverables:** Tested legal-hold override with reporting.
 
