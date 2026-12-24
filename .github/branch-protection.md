@@ -2,7 +2,7 @@
 
 > **Target policy, not the live settings.** This file and `branch-protection.json` record the intended ruleset (including 1 required approval). While the project has a single maintainer, the live branch protection on `main` requires **0** approvals and keeps everything else (required checks, strict, no admin bypass). Raise the live setting to match once a second maintainer can review.
 
-This document codifies the branch protection policy for `main` (Phase 19, Issue 366 / #478).
+This document codifies the branch protection policy for `main`.
 The machine-readable ruleset lives alongside this file in [`.github/branch-protection.json`](./branch-protection.json) and is validated in CI by `infra/ci/check-branch-protection.mjs` so that workflow job renames cannot silently orphan a required status check.
 
 ## Why Branch Protection Matters
