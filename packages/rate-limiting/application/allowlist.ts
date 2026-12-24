@@ -241,7 +241,7 @@ export class RateLimitAllowlist {
    * Tests if the incoming request matches any allowlist rule.
    */
   check(subject: AllowlistCheckSubject): AllowlistCheckResult {
-    // 1. Check Service Tokens
+    // Service tokens are checked before the client IP.
     if (subject.bearerToken) {
       const cleaned = subject.bearerToken.replace(/^bearer\s+/i, "").trim();
       if (this.serviceTokens.has(cleaned)) {
@@ -253,7 +253,6 @@ export class RateLimitAllowlist {
       }
     }
 
-    // 2. Check Client IP
     if (subject.ip) {
       const normalizedIp = subject.ip.trim().toLowerCase();
 
