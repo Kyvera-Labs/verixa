@@ -62,7 +62,7 @@ app.delete(
 
 ---
 
-## Request-Scoped Principal Resolution & Per-Request Memoization (Issue 137)
+## Request-Scoped Principal Resolution & Per-Request Memoization
 
 ### Problem Statement
 

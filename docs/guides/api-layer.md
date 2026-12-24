@@ -48,7 +48,7 @@ export async function registerGraphQLServer(app: FastifyInstance): Promise<void>
 
 ---
 
-## 3. Identity & Organization Types (Phase 13 / Issue 243)
+## 3. Identity & Organization Types
 
 The identity domain types (`User`, `Organization`, `OrganizationMembership`) are exposed via GraphQL SDL in `apps/api/graphql/identity.graphql`.
 

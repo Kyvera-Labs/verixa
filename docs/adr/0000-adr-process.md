@@ -82,7 +82,7 @@ Rules:
   history; comments explain code, not the alternatives that were rejected in
   favor of it.
 - **RFC process (proposal → discussion → decision) instead of lightweight
-  ADRs** — deferred, not rejected: an RFC process (Phase 25) fits
+  ADRs** — deferred, not rejected: an RFC process fits
   decisions that need broad discussion before being made. ADRs fit decisions
   that have already been made and need their reasoning preserved. The two
   are complementary, not competing — an RFC's outcome can itself produce an

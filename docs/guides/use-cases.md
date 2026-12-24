@@ -87,7 +87,7 @@ call.
 
 ## Partial updates: `UpdateUserProfile`
 
-`UpdateUserProfile` (Issue 032) is the same pattern applied to a different
+`UpdateUserProfile` is the same pattern applied to a different
 shape: a command where every field except the id is optional
 (`displayName?`, `givenName?`, `familyName?`), and only the fields actually
 present get validated and changed. The use case loads the current `User`,
@@ -113,13 +113,13 @@ case aggregates errors the same way instead of reimplementing the merge.
 
 ## Admin actions requiring a reason: `SuspendUser` / `ReactivateUser`
 
-`SuspendUser` and `ReactivateUser` (Issue 033) wrap `User.suspend()` /
+`SuspendUser` and `ReactivateUser` wrap `User.suspend()` /
 `User.activate()` — which take an _optional_ reason — with a use-case-level
 rule that the reason is _required_. This is a good example of where a
 constraint belongs at the use-case layer rather than the domain layer: it's
 not that a `User` can't be suspended without a reason (the aggregate itself
 has no opinion), it's that _this specific administrative action_ shouldn't
-be triggerable without one, for audit accountability (Phase 10). Domain
+be triggerable without one, for audit accountability. Domain
 layer: what's structurally possible. Use case layer: what's allowed for
 this particular caller/flow.
 
@@ -140,8 +140,7 @@ We deliberately rejected auto-deciding on provider signals alone in v1: false po
 
 ## Multi-aggregate transactions: `CreateOrganization`
 
-Every use case up to this point touches one aggregate. `CreateOrganization`
-(Issue 034) touches two: it creates an `Organization` _and_ the owner's
+Every use case up to this point touches one aggregate. `CreateOrganization` touches two: it creates an `Organization` _and_ the owner's
 initial `OrganizationMembership`, and both must succeed or neither should
 persist. This is where the use case's orchestration role earns its keep —
 "an organization always has its owner as an active member" is a rule that
@@ -183,7 +182,7 @@ identically from a route handler, a CLI command, or a test.
 `AuthorizationDecision.reason` is populated on every path — granted, denied
 by a policy, denied by RBAC, denied by the fail-closed default, _and_ a
 resource-attribute resolution failure — and is written to be sufficient for
-audit logging (Phase 10) on its own. This matters because an audit log
+audit logging on its own. This matters because an audit log
 entry that only records `granted: false` answers "what happened" but not
 "why," and reconstructing "why" later means re-running the same check
 against whatever state existed at the time — which may no longer be
@@ -211,8 +210,7 @@ when the Prisma-backed adapters land, wrapping this specific sequence in
 
 ## Domain skeletons ahead of their delivery mechanism: `InviteUserToOrganization`
 
-`InviteUserToOrganization` and the `Invitation` entity it creates
-(Issue 035) model a complete invitation lifecycle — issued, single-use,
+`InviteUserToOrganization` and the `Invitation` entity it creates model a complete invitation lifecycle — issued, single-use,
 expiring — before any code exists to actually email an invitation. That's
 intentional: Phase 14 (Notifications) needs a correct, already-tested domain
 concept to hook a delivery adapter onto, not a redesign of identity's
@@ -249,7 +247,7 @@ The command takes both a `requestingUserId` and a `targetUserId`, and the use
 case itself rejects `requestingUserId !== targetUserId` unless the caller
 explicitly passes `asAdmin: true`. This follows the same division of
 responsibility `SuspendUser`/`ReactivateUser` draw between _why_ an action is
-allowed and _what_ is structurally possible: the interface layer (Phase 12) is
+allowed and _what_ is structurally possible: the interface layer is
 responsible for setting `asAdmin` only when the caller's authenticated
 identity actually carries an admin role, and this use case trusts the flag
 it's handed rather than re-deriving authorization from scratch. What it does
@@ -372,7 +370,7 @@ cross-reference.
 
 ## Read models shaped for their consumer: `ListReviewQueue`
 
-`ListReviewQueue` (Issue 177) is the first use case here that only reads, and
+`ListReviewQueue` is the first use case here that only reads, and
 it is shaped differently from the command handlers above on purpose.
 
 It returns a `ReviewQueuePage` — `items`, `limit`, `offset`, `hasMore` — and
@@ -392,7 +390,7 @@ Issue 095, applied to a different list.
 wording — "returning signed evidence URLs only on demand" — reads like a
 parameter, and a parameter was the first thing tried. It is the wrong shape
 for now, for two reasons. The port that would mint a signed URL is
-`EvidenceStorage` (Issue 166), which does not exist yet, so an accepted flag
+`EvidenceStorage`, which does not exist yet, so an accepted flag
 would either be silently inert or drag a storage adapter into the queue's
 dependency list for one optional field. And signing a URL per row is not "on
 demand": the list view renders no document, so every page of the queue would

@@ -433,7 +433,7 @@ If a container fails health checks, traffic is diverted to healthy instances aut
 
 ---
 
-## 3. Secrets Management Strategy (Issue 391)
+## 3. Secrets Management Strategy
 
 Verixa adheres to strict zero-leak secrets management: **no production secrets ever live in a committed file, git repository, or container image layer.**
 
@@ -562,7 +562,7 @@ doppler run -- docker compose -f docker-compose.prod.yml up -d
 
 ---
 
-## 4. Migrations-on-Deploy: Dedicated Pre-Start Step (Issue 392)
+## 4. Migrations-on-Deploy: Dedicated Pre-Start Step
 
 Verixa separates schema migration from application startup: **migrations execute in a dedicated, pre-deploy one-shot step before any API replica boots.**
 
@@ -612,7 +612,7 @@ sequenceDiagram
 
 ---
 
-## 5. Forward-Only Migration Policy & Rollback Procedure (Issue 393)
+## 5. Forward-Only Migration Policy & Rollback Procedure
 
 Production databases in Verixa follow a **strictly forward-only migration policy**. Auto-generated down-migrations are prohibited in production.
 
@@ -645,7 +645,7 @@ Verixa's CI check (`infra/ci/check-migration-safety.ts`) scans every migration f
 
 ---
 
-## 6. Zero-Downtime Migration Compatibility Checklist (Issue 394)
+## 6. Zero-Downtime Migration Compatibility Checklist
 
 To support zero-downtime rolling deployments, schema changes must obey the **expand/contract pattern**: **"old code, new schema" must always be a valid, operational combination.**
 

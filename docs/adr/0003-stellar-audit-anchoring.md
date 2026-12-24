@@ -14,8 +14,7 @@ anchoring and independently verifying a hash.
 
 What does not exist yet: the consumer. `packages/audit` arrives in Phase 10,
 so nothing currently produces a hash chain to anchor. The scheduled job that
-periodically anchors a chain tip, and the extension of `VerifyAuditChain`
-(Issue 191) to check anchors, land with that phase — tracked as Issue 190A.
+periodically anchors a chain tip, and the extension of `VerifyAuditChain` to check anchors, land with that phase — tracked as Issue 190A.
 
 Built ahead of its consumer deliberately: the mechanism is independently
 useful and independently verifiable, and proving the Stellar mechanics work

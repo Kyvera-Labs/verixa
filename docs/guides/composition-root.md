@@ -459,7 +459,7 @@ Both paths exist, and which one is live changes as contexts are built:
   and the route knows exactly what happened.
 - **By subscription**, when a context publishes a domain event and an audit
   subscriber maps it to an entry. No context publishes on a code path yet —
-  sessions (Phase 05) and RBAC (Phase 07) are still being built — so this wiring
+  sessions and RBAC are still being built — so this wiring
   is deliberately ahead of its publishers. A subscriber registered late loses
   every event before it, silently; a subscriber registered early does nothing
   until the first event arrives. Only one of those is recoverable.

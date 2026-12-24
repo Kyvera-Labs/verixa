@@ -1,6 +1,6 @@
 # Rate Limiting & Abuse Prevention
 
-This guide explains the design, algorithms, storage mechanics, route policies, and allowlist architectures powering Verixa's rate-limiting infrastructure (Phase 15).
+This guide explains the design, algorithms, storage mechanics, route policies, and allowlist architectures powering Verixa's rate-limiting infrastructure.
 
 Verixa is designed as an educational, production-grade identity and authorization platform. The code prioritizes clear architectural boundaries, strict type safety, predictable operational behavior, and explicit security models.
 
@@ -33,7 +33,7 @@ Rate limiting in Verixa is structured in distinct layers following the platform'
 
 ---
 
-## 2. Token Bucket Algorithm (Issue 313)
+## 2. Token Bucket Algorithm
 
 ### Why Token Bucket?
 
@@ -80,7 +80,7 @@ If $T_{\text{current}} < \text{requested}$:
 
 ---
 
-## 3. Distributed Consistency with Redis & Lua Scripting (Issue 314)
+## 3. Distributed Consistency with Redis & Lua Scripting
 
 ### The Read-Modify-Write Concurrency Race
 
@@ -124,7 +124,7 @@ Redis executes Lua scripts atomically in a single event-loop cycle without yield
 
 ---
 
-## 4. Per-Route Policy Configuration (Issue 315)
+## 4. Per-Route Policy Configuration
 
 ### Why Uniform Rate Limits Fail
 
@@ -148,7 +148,7 @@ All route policy objects are strictly validated at startup using Zod (`routePoli
 
 ---
 
-## 5. Trusted Source Allowlist & Bypass Auditing (Issue 304)
+## 5. Trusted Source Allowlist & Bypass Auditing
 
 ### The Privilege Escalation Risk
 
@@ -190,7 +190,7 @@ This guarantees security observability: security operations can immediately iden
 
 ---
 
-## 6. Operational Configuration & Composition Wiring (Issue 297)
+## 6. Operational Configuration & Composition Wiring
 
 ### Composition Root Wiring
 
@@ -337,7 +337,7 @@ Emitting `X-RateLimit-*` and `Retry-After` establishes a clear contract:
 
 ---
 
-## `RedisRateLimiter` Adapter (Issue 299)
+## `RedisRateLimiter` Adapter
 
 `RedisRateLimiter` in `@verixa/rate-limiting` (`packages/rate-limiting/infrastructure/redis-rate-limiter.ts`) implements the shared-kernel `RateLimiter` port (`check`, `consume`, `reset`) backed by `RedisBucketStore`.
 

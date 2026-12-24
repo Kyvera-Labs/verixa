@@ -13,7 +13,7 @@ equivalent logic as inline CI script. This matters for two reasons:
    these checks — if `pnpm lint` passes locally, it passes in CI, because
    it's the same command against the same config, not a CI-specific
    variant that could drift out of sync.
-2. **The local pre-commit hook (Issue 009) and CI are the same gate at two
+2. **The local pre-commit hook and CI are the same gate at two
    different points in time** — the hook is a fast local preview, CI is the
    actual, unbypassable enforcement (see `CONTRIBUTING.md`'s "Local git
    hooks" section for that distinction).
@@ -161,7 +161,7 @@ For a full, end-to-end educational walkthrough of how a commit traverses every s
 `.github/workflows/test.yml` separates unit-level test suites with coverage collection from Testcontainers-backed integration tests:
 
 - **`unit-tests` job**: runs `pnpm test:workspace:coverage` to enforce every package's `vitest.config.ts` threshold (Issue 037 and its repeats), then runs `pnpm coverage:ratchet` against `infra/ci/coverage-baseline.json`. The composite action `.github/actions/coverage-report/action.yml` publishes a GitHub Actions check annotation, appends the markdown breakdown to `$GITHUB_STEP_SUMMARY`, and maintains a single sticky comment on pull requests.
-- **`integration-tests` job**: omits `TEST_DATABASE_URL` and sets `REQUIRE_DATABASE_TESTS=1`, forcing the database test harness (Issue 047) to spin up an ephemeral Postgres instance via Testcontainers.
+- **`integration-tests` job**: omits `TEST_DATABASE_URL` and sets `REQUIRE_DATABASE_TESTS=1`, forcing the database test harness to spin up an ephemeral Postgres instance via Testcontainers.
 
 ### Why Testcontainers in CI?
 
@@ -171,7 +171,7 @@ Mocked unit tests cannot catch SQL constraint mismatches, Prisma migration drift
 
 ## Commit Conventions & PR-Title Linting
 
-`.github/workflows/commitlint.yml` enforces the [Conventional Commits](conventional-commits.md) specification (Issue 010) on every pull request in two jobs:
+`.github/workflows/commitlint.yml` enforces the [Conventional Commits](conventional-commits.md) specification on every pull request in two jobs:
 
 1. **`pr-title`**: validates `github.event.pull_request.title` directly against `commitlint.config.cjs` on `opened`, `edited`, `synchronize`, and `reopened` events. Because GitHub squash-merge defaults the commit message on `main` to the PR title, linting the PR title guarantees that every commit landing on `main` is machine-parseable by `semantic-release` (see [Release Process](release-process.md)).
 2. **`commitlint`**: validates every individual commit in the PR branch, catching `--no-verify` bypasses of the local Husky `commit-msg` hook.

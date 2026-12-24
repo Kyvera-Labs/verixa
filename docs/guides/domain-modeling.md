@@ -295,7 +295,7 @@ simple version first.
 
 ## Package encapsulation as an enforced boundary, not just convention
 
-`packages/identity/index.ts` (Issue 038) is the package's entire public
+`packages/identity/index.ts` is the package's entire public
 surface: every entity, value object, event, port, and use case another
 package is meant to consume, curated by hand into one file. Nothing outside
 `packages/identity` is meant to import a deep path like
@@ -358,7 +358,7 @@ continuous requests.
 
 ### Implementation note: policy is pluggable, not hardcoded
 
-`Session` takes a `SessionExpiryPolicy` instance at creation (Issue 081), so
+`Session` takes a `SessionExpiryPolicy` instance at creation, so
 the behavior is configurable per-environment without rewriting domain code.
 A production deployment might use `absolute(86400000)` (24 hours) while
 development uses `sliding(3600000)` (1 hour). This follows the principle
@@ -388,7 +388,7 @@ The first concrete use case, `RegisterUser`
 the application layer's command-handler pattern: see
 `docs/guides/use-cases.md` for the full shape and rationale.
 
-## Policy domain model as plain data, not a class hierarchy (Issue 141)
+## Policy domain model as plain data, not a class hierarchy
 
 `packages/authorization/domain/value-objects/condition.ts` breaks from the
 "private constructor + class" pattern used everywhere else in this guide.
@@ -424,7 +424,7 @@ existing instance in place. This is what makes append-only version history
 aggregate's own API rather than a rule the repository has to enforce on top
 of a model that would otherwise allow silently rewriting history.
 
-### Persisting policy history (Issue 150)
+### Persisting policy history
 
 `PrismaPolicyRepository` stores one `policies` row per `(id, version)` pair.
 The database composite primary key and the repository's insert-only
@@ -444,7 +444,7 @@ Policy status is versioned with each row. Only the latest published version
 is returned by `findApplicableTo`; if the latest revision is draft or
 archived, an older published revision does not silently become active again.
 
-## Sessions and expiry policies (Phase 05, Issue 083)
+## Sessions and expiry policies
 
 `Session` (packages/sessions/domain/entities/session.ts) is a stateful
 aggregate representing an authenticated user's active session — a logical
@@ -553,7 +553,7 @@ The first concrete use case, `RegisterUser`
 the application layer's command-handler pattern: see
 `docs/guides/use-cases.md` for the full shape and rationale.
 
-## MFA Secret Storage (Issue 107)
+## MFA Secret Storage
 
 Unlike passwords, which are one-way hashed using a slow KDF (Argon2), TOTP secrets must be decryptable by the server to compute expected verification codes during login. This fundamental difference requires a separate storage strategy: symmetric encryption (AES-256-GCM) with a managed key.
 
@@ -561,7 +561,7 @@ We deliberately rejected hashing for TOTP secrets because the protocol relies on
 
 By encrypting the secret at rest in the database, we defend against a compromised database backup or read-only SQL injection: an attacker who gains access to the mfa_methods table cannot generate TOTP codes without also obtaining the application's symmetric encryption key, which is injected via environment variables and never persisted to the database. The PrismaMfaMethodRepository acts as the encryption boundary, ensuring the domain layer (MfaMethod) only ever deals with plaintext secrets while the database only ever holds ciphertext.
 
-## RBAC Schema Design (Issue 128)
+## RBAC Schema Design
 
 Phase 07 adds four database objects for role-based access control: `roles`,
 `permissions`, `role_permissions`, and `user_role_assignments`.
@@ -613,7 +613,7 @@ before their account was removed can matter for incident investigation.
 the user, making the intent visible in the audit log rather than silently
 cleaning up evidence.
 
-## Review Queue Assignment & Optimistic Leases (Issue 173)
+## Review Queue Assignment & Optimistic Leases
 
 When managing human review queues for identity verification requests, preventing two reviewers from working the same case simultaneously is critical. We modeled this using an explicit `ReviewAssignment` value object/entity that implements an **optimistic lease** (time-bounded claim) rather than a permanent lock.
 
@@ -623,7 +623,7 @@ We rejected the alternative of permanent locking (assigning a case to a reviewer
 
 An optimistic lease with an explicit `claimExpiresAt` timestamp solves this by automatically releasing stale claims back to the queue when the lease expires. If a reviewer is actively working on a case, their session can periodically extend the claim; if they abandon the case or lose connectivity, the claim naturally lapses, making the verification request available for other reviewers without administrative overhead. This balances strict contention control (preventing double-work while active) with resilience against worker failure.
 
-## Notification templates and the template registry (Issue 262)
+## Notification templates and the template registry
 
 A notification has two independent halves: the _trigger_ (a domain event
 such as a password-reset request decides that someone should be told
@@ -690,7 +690,7 @@ The registry rejects definitions that are incomplete for their channel:
 
 It does **not** parse <code v-pre>{{placeholders}}</code> out of the body to check that each
 one is listed in `requiredPayloadFields`. That check needs a placeholder
-syntax, and the templating engine (Issue 265) chooses that syntax. If
+syntax, and the templating engine chooses that syntax. If
 this issue picked one, it would be a guess that Issue 265 then has to
 honour or undo. Once the renderer exists, the placeholder check belongs at
 the point where the registry is assembled. Checking a payload against

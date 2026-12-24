@@ -19,10 +19,10 @@ change.
 Phase 02's domain modeling surfaced enough to decide this concretely, not
 just in the abstract:
 
-- `Organization` (Issue 024) is a normal aggregate with a single `id`, not a
+- `Organization` is a normal aggregate with a single `id`, not a
   schema or a connection-string parameter — nothing about how it was
   modeled assumes or requires per-tenant physical isolation.
-- `OrganizationMembership` (Issue 025) links a `UserId` to an
+- `OrganizationMembership` links a `UserId` to an
   `OrganizationId` as ordinary foreign-key-shaped data, the same as any
   other relationship in the system — a `User` who belongs to multiple
   organizations (a real, expected case, e.g. a consultant working with

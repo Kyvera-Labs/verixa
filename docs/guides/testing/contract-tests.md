@@ -66,7 +66,7 @@ assertions.
 
 ## Coverage checklist
 
-### External-service adapter ports (Issue 411)
+### External-service adapter ports
 
 | Port                     | Package                 | Implementations tested                             | Contract test file                                                                   |
 | :----------------------- | :---------------------- | :------------------------------------------------- | :----------------------------------------------------------------------------------- |

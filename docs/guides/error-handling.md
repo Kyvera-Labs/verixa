@@ -81,7 +81,7 @@ comparisons. Changing a `message` should never be a breaking change; changing
 a `code` should be treated like changing an API response field, because
 somewhere a client is almost certainly matching on it.
 
-`httpStatusHint` exists so the interface layer (Phase 12) doesn't need a
+`httpStatusHint` exists so the interface layer doesn't need a
 switch statement mapping error classes to status codes — the error already
 knows the _right default_, even though a specific route can still override it
 for a case with different semantics.

@@ -8,9 +8,9 @@ A change no test notices is a _surviving mutant_: a behaviour the suite does
 not actually pin down.
 
 This guide covers the pilot: what runs, where, why only these two packages,
-how the thresholds were set, and how to work with the report (Issue 417). The
+how the thresholds were set, and how to work with the report. The
 evidence behind the decision to adopt is in
-[`mutation-testing-spike.md`](./mutation-testing-spike.md) (Issue 416).
+[`mutation-testing-spike.md`](./mutation-testing-spike.md).
 
 ## What runs
 

@@ -229,7 +229,7 @@ machine later.
 
 ## Schema
 
-### `users` (Issue 043)
+### `users`
 
 The persisted form of the `User` aggregate
 (`packages/identity/domain/entities/user.ts`).
@@ -299,12 +299,12 @@ tested against a live database.
 Two kinds of database object in this schema exist only in migration SQL,
 because Prisma's schema language cannot express them:
 
-- The **partial unique index** on `organization_memberships` (Issue 044),
+- The **partial unique index** on `organization_memberships`,
   which constrains only rows where `status = 'active'`. Prisma's `@@unique`
   has no `WHERE` clause. A plain composite unique would be wrong — it would
   forbid rejoining an organization after leaving it.
 - Any **`CHECK` constraint**, including the one `users.given_name` /
-  `family_name` still wants (Issue 043).
+  `family_name` still wants.
 
 The consequence to be aware of: `prisma migrate dev` derives new migrations
 by diffing `schema.prisma` against migration history, and it cannot see
@@ -509,7 +509,7 @@ when Docker is unavailable locally, and fails at collection when
 ## Soft delete
 
 Users are never removed. `User.delete()` transitions status to `deleted` and
-stamps `deleted_at`; the row stays (Issue 054).
+stamps `deleted_at`; the row stays.
 
 **Why keep the row.** Everything that references a user by id has to stay
 resolvable. An audit entry reading "user X suspended user Y" is unreadable if
@@ -546,7 +546,7 @@ account cannot re-register with the same address. That is a real limitation,
 stated here rather than discovered later.
 
 It is not fixed with a partial unique index. The proper fix is **anonymization
-at erasure time** (Phase 24): the retention job rewrites the address to
+at erasure time**: the retention job rewrites the address to
 something like `deleted-<uuid>@deleted.invalid`, which frees the original and
 removes the personal data at the same time. Soft delete handles "this account
 is gone"; erasure handles "this person's data is gone". They are different
@@ -669,7 +669,7 @@ reason.
 
 ## Schema checks in CI
 
-Three checks run on every push (Issue 058):
+Three checks run on every push:
 
 | Check                             | Catches                               |
 | --------------------------------- | ------------------------------------- |
@@ -693,7 +693,7 @@ Prisma's schema language cannot express them:
 
 - The **partial unique index** on `organization_memberships` — `@@unique` has
   no `WHERE` clause.
-- The **RLS policies** (Issue 052).
+- The **RLS policies**.
 
 They are applied by their migration and stay in the database, but Prisma will
 not recreate them if it regenerates the schema and will not warn you they
@@ -727,7 +727,7 @@ block never executes — the first version of this guard silently did nothing
 in precisely the situation it existed to catch. Module evaluation always
 runs, so throwing there fails collection reliably.
 
-## What's next (Phase 03)
+## What's next
 
 - **Issues 044–045**: tables for `Organization`/`OrganizationMembership`
   and `Invitation`.

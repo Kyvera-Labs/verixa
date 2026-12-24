@@ -1,4 +1,4 @@
-# Query Performance Audit (Issue 441)
+# Query Performance Audit
 
 Audit of repository `find` and `save` operations against the Issue 059 benchmark
 methodology ([baseline.md](./baseline.md)), establishing how regressions above
@@ -52,10 +52,10 @@ instead, the script compares a host's current `--json` output against a
 
 ## Follow-up actions surfaced
 
-1. **Runtime visibility (Issue #396 / roadmap 442):** Capture slow Prisma query
+1. **Runtime visibility:** Capture slow Prisma query
    events above a configurable threshold (`SLOW_QUERY_THRESHOLD_MS`, default
    `100` ms) with redacted parameters in non-production environments.
-2. **Composite index alignment (Issue #397 / roadmap 443):** Add missing
+2. **Composite index alignment:** Add missing
    composite indexes for `organizations (status, created_at)`,
    `invitations (organization_id, status, expires_at)`, and
    `email_verification_tokens` / `password_reset_tokens (user_id, consumed_at)`.

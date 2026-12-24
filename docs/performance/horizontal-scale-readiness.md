@@ -359,7 +359,7 @@ pnpm --filter @verixa/integration-tests test -- graceful-shutdown
 
 ## Shared state audit
 
-Issue #409 (roadmap 455). This document records the audit of `apps/api` for
+Issue #409. This document records the audit of `apps/api` for
 process-local state that breaks when more than one instance serves traffic, the
 adapters that now hold that state, and the assumptions a deployment still has
 to honour.
@@ -425,7 +425,7 @@ and fail on the other.
 | MFA methods                        | In-memory `InMemoryMfaMethodRepository`                                                                      | `PrismaMfaMethodRepository`                                                                                         | MFA method records already have a Prisma model and must survive restarts and be visible to every instance.                                                                                                                                                         |
 | Compliance cases                   | In-memory `InMemoryComplianceCaseRepository`                                                                 | `RedisComplianceCaseRepository` with an atomic Lua compare-and-set on version and organization                      | A governance case opened on one instance must be visible and approvable on another. The Lua script enforces the same optimistic-concurrency contract as the in-memory adapter.                                                                                     |
 | Authorization, identity, audit     | Prisma repositories                                                                                          | Unchanged Prisma repositories                                                                                       | Already shared through Postgres; no process-local copy participates in decisions.                                                                                                                                                                                  |
-| Caches                             | No cross-request application cache                                                                           | None added                                                                                                          | Phase 23's caching strategy (roadmap 446 / #400) is still open. Adding an uncoordinated in-process cache now would create a new consistency problem without a stampede-protection design.                                                                          |
+| Caches                             | No cross-request application cache                                                                           | None added                                                                                                          | Phase 23's caching strategy is still open. Adding an uncoordinated in-process cache now would create a new consistency problem without a stampede-protection design.                                                                                               |
 | Local files and temp directories   | No request-path writes                                                                                       | None added                                                                                                          | Logs, CSP reports, and audit events go to stdout/stderr or Postgres. The API does not upload, extract, or stage files, so there is no shared filesystem requirement.                                                                                               |
 | Idempotency storage                | Plugin supports Redis or an in-memory map, but is not registered on the server                               | Documented as unused                                                                                                | Registering it is outside this issue. If it is enabled later, it must receive the shared Redis client rather than run in memory.                                                                                                                                   |
 | Domain event publishers            | Per-process publishers                                                                                       | Still per-process                                                                                                   | The event bus is not a cross-instance transport. Audit subscribers persist through the shared audit repository, and the governance publisher currently has no cross-process subscribers. This remains an accepted residual risk until a durable outbox/bus exists. |
@@ -437,7 +437,7 @@ Revocation checks fail closed: if Redis is unreachable, a session is treated as
 revoked rather than admitted. That trades availability of token validation for
 not re-admitting a stolen token, which is the right bias for a security
 primitive, but operators must alert on Redis health and size it with headroom.
-The readiness endpoint owns surfacing dependency failures (roadmap 457).
+The readiness endpoint owns surfacing dependency failures.
 
 The in-memory adapters remain in the composition root for `NODE_ENV=test` and
 for deployments that explicitly inject no Redis client. They are not a

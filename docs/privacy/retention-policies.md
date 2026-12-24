@@ -190,7 +190,7 @@ Most classifications have a sensible global default, but some contexts (especial
 
 ### Why Not Automatic Expiry?
 
-This domain model defines _what_ the policy is; enforcement is a separate concern (Issue 470). The separation keeps policy definition simple and testable, and allows enforcement to be scheduled, logged, transactional, and idempotent — all properties a background job needs.
+This domain model defines _what_ the policy is; enforcement is a separate concern. The separation keeps policy definition simple and testable, and allows enforcement to be scheduled, logged, transactional, and idempotent — all properties a background job needs.
 
 ### Why Three Post-Expiry Actions?
 

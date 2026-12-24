@@ -76,7 +76,7 @@ The `_service` field on `Query` serves as an unauthenticated liveness and servic
 
 ## 4. REST vs. GraphQL Inclusion Policy
 
-Verixa maintains both REST (Phase 12) and GraphQL (Phase 13) interfaces side by side on the same Fastify server. GraphQL is **not** a wholesale replacement for REST. Every new capability must adhere to the following inclusion criteria:
+Verixa maintains both REST and GraphQL interfaces side by side on the same Fastify server. GraphQL is **not** a wholesale replacement for REST. Every new capability must adhere to the following inclusion criteria:
 
 ### When to Expose via REST (Issues 221–240)
 

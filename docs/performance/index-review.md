@@ -28,7 +28,7 @@ This review audits B-tree indexes across the high-read and high-write contexts i
 - **Retained:** `@unique` on `sequence` and `hash` (required for chain integrity) and the 4 composite keyset-pagination indexes `(actor_id, sequence)`, `(subject_id, sequence)`, `(action, sequence)`, and `(occurred_at, sequence)`.
 - **Avoided:** Redundant single-column indexes on `actor_id`, `subject_id`, `action`, or `occurred_at`. Each composite `(col, sequence)` index already serves prefix equality filters while avoiding duplicate index maintenance on append.
 
-# Index Review: Identity & Credentials (Issue 443)
+# Index Review: Identity & Credentials
 
 Review of every Prisma index in `packages/identity` and `packages/credentials`
 against actual repository query predicates in `packages/database/prisma/schema.prisma`.

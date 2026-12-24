@@ -152,7 +152,7 @@ A failed action is logged as `failed` and the job carries on with the rest; the 
 - The stores behind the two targets are in-memory. Database-backed stores are follow-up work behind the same ports; they must keep the contracts documented on the store interfaces (organization scoping, never returning live records, excluding already-handled records).
 - Session retention scopes by organization through an `OrganizationUserLookup`, because sessions are keyed by user. The composition root must supply it from the identity context.
 - The job is not yet scheduled or composed in the API, and there is no audit-export target yet.
-- `RetentionRule` here is the minimum the job needs. Versioning and overlapping-rule rejection belong to the retention-rule model issue (#369).
+- `RetentionRule` here is the minimum the job needs. Versioning and overlapping-rule rejection belong to the retention-rule model issue.
 
 ## Policy versioning
 

@@ -25,7 +25,7 @@ pnpm test:coverage     # same, with a coverage report per package
 Both delegate to `pnpm -r run test[:coverage]`, so pnpm runs each package's
 tests separately, in its own process, with that package's own
 `node_modules` and working directory — not one giant test run across the
-whole repo. This matters once packages import each other (Issue 007): a
+whole repo. This matters once packages import each other: a
 package's tests need to resolve its dependencies exactly the way that
 package would at runtime.
 
@@ -60,7 +60,7 @@ wrong. For `shared-kernel` and `identity`, mutation testing checks that
   schemas using tools such as `openapi-response-validator`. They enforce that
   the published contract actually matches what the API produces, preventing
   specification drift between design artifacts and runtime implementations.
-- **End-to-end tests** (Phase 21) exercise a fully running system — the kind
+- **End-to-end tests** exercise a fully running system — the kind
   of test that would still catch a bug even if every individual unit and
   integration test passed, because it's the only kind that includes _every_
   layer at once (start of an HTTP request from a real client to a real
@@ -137,7 +137,7 @@ do that, when not to, and how to review a snapshot diff:
 
 ## Contract testing: one suite, multiple implementations
 
-`packages/identity/infrastructure/testing/` (Issue 031) holds two things
+`packages/identity/infrastructure/testing/` holds two things
 that work together:
 
 - **In-memory fakes** (`InMemoryUserRepository`,
@@ -173,7 +173,7 @@ point.
 
 ## Coverage as a floor, not a target
 
-`packages/identity/vitest.config.ts` (Issue 037) sets coverage thresholds —
+`packages/identity/vitest.config.ts` sets coverage thresholds —
 90% statements/lines, 85% functions/branches — enforced by a dedicated
 "Identity coverage gate" CI step (`pnpm --filter @verixa/identity run
 test:coverage`), separate from the plain `pnpm test` step so coverage

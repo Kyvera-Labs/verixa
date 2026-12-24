@@ -3,7 +3,7 @@
 A test suite that feels slow stops being run before pushing, and then it
 only catches bugs after review, when they cost the most to fix. This guide
 covers how suite speed is measured and enforced here, what was changed to make
-the suites faster, and what's still blocked (Issue 415).
+the suites faster, and what's still blocked.
 
 ## What is measured
 
@@ -14,7 +14,7 @@ CI times two suites, which together are exactly what `pnpm test` runs:
 | `unit`        | `pnpm -r --filter "!@verixa/integration-tests" run test` | Every package's colocated `*.spec.ts`. Mostly unit tests. With a database or Redis present (as in CI), the few Prisma/Redis repository specs in these packages run here too. |
 | `integration` | `pnpm --filter @verixa/integration-tests run test`       | `tests/integration/` (real HTTP, real Postgres) and `tests/ci/` (the CI-tooling gates).                                                                                      |
 
-There's no E2E suite yet. It arrives with Issue 405 (#517). Once it does, time it
+There's no E2E suite yet. It arrives with Issue 405. Once it does, time it
 with `measure --suite e2e`. Until a baseline entry exists the check reports it
 as "no baseline" without failing.
 
@@ -142,7 +142,7 @@ and parallel files.
 
 - **`tests/integration/`** shares one database. Running it in parallel needs a
   database (or schema) per worker, keyed on `VITEST_POOL_ID`. That's the
-  isolation work of Issue 408 (#520), which isn't done. The in-process HTTP
+  isolation work of Issue 408, which isn't done. The in-process HTTP
   specs there that don't use the database (about 12s in total) stay serial too:
   splitting them by file would save little and add a third config.
 - **The load suite** (`vitest.load.config.ts`) stays serial by design. It

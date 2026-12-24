@@ -1,6 +1,6 @@
 # Flaky Test Detection & Quarantine Policy
 
-This guide defines the engineering conventions, automated retry mechanics, and time-boxed `@quarantine` process for managing non-deterministic tests in Verixa (Issue 414).
+This guide defines the engineering conventions, automated retry mechanics, and time-boxed `@quarantine` process for managing non-deterministic tests in Verixa.
 
 ---
 

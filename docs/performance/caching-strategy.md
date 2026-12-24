@@ -4,7 +4,7 @@ Verixa uses cache-aside as its default caching pattern. Application code reads t
 on a miss, loads from the source of truth and writes the result back. The cache is an optimization:
 correctness still comes from the database, policy versions and explicit invalidation.
 
-The shared cache abstraction is `CachePort` (roadmap issue 446), with an in-memory no-op for tests
+The shared cache abstraction is `CachePort`, with an in-memory no-op for tests
 and a Redis adapter for deployed processes. `SingleFlightCache` accepts that contract structurally
 through its minimal `SingleFlightCacheStore` interface, so it does not need to wait for the full
 port to land. Keys follow the

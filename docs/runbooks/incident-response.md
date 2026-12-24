@@ -1,6 +1,6 @@
 # Incident Response Runbook
 
-This runbook guides on-call engineers and operators through identifying, triaging, and diagnosing operational incidents across Verixa services using the unified observability pillars (Issue 355 / #467, Issue 358 / #470).
+This runbook guides on-call engineers and operators through identifying, triaging, and diagnosing operational incidents across Verixa services using the unified observability pillars.
 
 ---
 

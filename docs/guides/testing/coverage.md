@@ -1,6 +1,6 @@
 # Workspace Coverage Aggregation & Ratchet Gate
 
-This guide documents the monorepo-wide test coverage strategy in Verixa, detailing the aggregation pipeline (Issue 412) and the coverage threshold ratchet (Issue 413).
+This guide documents the monorepo-wide test coverage strategy in Verixa, detailing the aggregation pipeline and the coverage threshold ratchet.
 
 ---
 
@@ -10,7 +10,7 @@ Verixa consists of independent bounded contexts (such as `@verixa/identity`, `@v
 
 ### Per-Package Floors vs. Monorepo Aggregate
 
-Under Phase 02 (Issue 037), individual packages established isolated coverage floors in their respective `vitest.config.ts`. Per-package gates answer the question:
+Under Phase 02, individual packages established isolated coverage floors in their respective `vitest.config.ts`. Per-package gates answer the question:
 
 > _"Is this specific package well-tested in isolation?"_
 

@@ -1,4 +1,4 @@
-# Slow-Query Logging (Issue 442)
+# Slow-Query Logging
 
 Non-production Prisma query-event capture and threshold filtering for surfacing
 slow database operations before they reach production.

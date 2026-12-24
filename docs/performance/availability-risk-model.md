@@ -1,6 +1,6 @@
 # Performance Availability Risk Model
 
-Issue #414 (roadmap 459). Phase 15 treated deliberate attacks as a threat
+Issue #414. Phase 15 treated deliberate attacks as a threat
 model; this document treats performance failure as an availability concern in
 the same spirit. A database that runs out of connections, a page that triggers
 an N+1 storm, or a cache that stampedes on expiry can deny service as
@@ -84,11 +84,11 @@ These risks are known and intentionally not solved by this change:
 
 ## Dependency and tracking notes
 
-Roadmap 455 (#409) depends on roadmap 283 (#299, distributed rate limiter) and
+Roadmap 455 depends on roadmap 283 (#299, distributed rate limiter) and
 roadmap 446 (#400, caching strategy). This change implements a shared atomic
 Redis fixed-window limiter for the API's existing surfaces while #299 remains
 open at the package level, and deliberately adds no cache while #400 is open.
 
-Roadmap 459 (#414) depends on roadmap 441 (#395, query benchmark audit) and
+Roadmap 459 depends on roadmap 441 (#395, query benchmark audit) and
 roadmap 458 (#413, performance regression gate). Both are still open, so the
 risk model records them as planned mitigations rather than completed controls.

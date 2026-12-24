@@ -1,4 +1,4 @@
-# Evaluation: Upgrading pnpm 11 to pnpm 12 (#568)
+# Evaluation: Upgrading pnpm 11 to pnpm 12
 
 ## Decision: Defer Upgrade (Keep `pnpm@11.17.0` for Now)
 

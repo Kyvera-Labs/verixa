@@ -134,7 +134,7 @@ self-contained design was the earlier, abandoned branch. A third design for
 implementation at all and was pure dead weight.
 
 **Choosing the design didn't mean discarding the other branch's real
-feature.** Concurrent-session-limit eviction (Issue 094) and
+feature.** Concurrent-session-limit eviction and
 `SessionAuditLogger` — tied to the already-wired
 `SESSION_MAX_CONCURRENT_SESSIONS` config option — existed only in the
 self-contained branch's `IssueSession`, written against a

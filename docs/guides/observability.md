@@ -202,7 +202,7 @@ docker compose -f infra/docker/docker-compose.observability.yml up
 
 ## 6. Pillars Cross-Linking: Correlation ID & Trace ID Linkage
 
-Located at `packages/observability/infrastructure/request-context.ts` and `apps/api/src/plugins/request-context.ts` (Issue 355 / #467).
+Located at `packages/observability/infrastructure/request-context.ts` and `apps/api/src/plugins/request-context.ts`.
 
 ### The Three Pillars Disconnection Problem
 
@@ -391,7 +391,7 @@ One JSON object per line is only half of what makes logs searchable. If the same
 
 ## 7. Health Check System & Dependency Probes
 
-Located at `packages/observability/application/health-check-registry.ts` and `apps/api/src/routes/health.ts` (Issue 358 / #470).
+Located at `packages/observability/application/health-check-registry.ts` and `apps/api/src/routes/health.ts`.
 
 ### Liveness vs. Readiness Probes
 
@@ -431,7 +431,7 @@ const report = await registry.check();
 
 ## 8. Composition Root Wiring & Environment Tiers
 
-Located at `apps/api/src/composition/observability.ts` and `apps/api/src/composition-root.ts` (Issue 360 / #472).
+Located at `apps/api/src/composition/observability.ts` and `apps/api/src/composition-root.ts`.
 
 Cross-cutting infrastructure must be instantiated once at the composition root and injected into application services.
 

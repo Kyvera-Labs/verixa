@@ -1,6 +1,6 @@
 # Persistence Performance Baseline
 
-Recorded with `pnpm db:benchmark` (Issue 059). This exists so Phase 23 has a
+Recorded with `pnpm db:benchmark`. This exists so Phase 23 has a
 number to compare against rather than an argument about whether things were
 always like this.
 

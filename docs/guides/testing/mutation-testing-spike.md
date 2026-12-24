@@ -1,7 +1,7 @@
 # Mutation testing spike
 
 Does mutation testing tell us something the coverage gates don't, and can we
-afford it? This is the time-boxed evaluation (Issue 416) that answers that,
+afford it? This is the time-boxed evaluation that answers that,
 and its recommendation decides whether Issue 417 (the pilot) goes ahead.
 
 **Recommendation: adopt narrowly.** Run Stryker on `packages/shared-kernel`
@@ -83,13 +83,13 @@ package. The spike measures both the signal and that cost.
 The issue names two dependencies that aren't on `main`, so two substitutions
 were made:
 
-- **No `packages/rate-limiting` token bucket (Issue 281, #313).** That package
+- **No `packages/rate-limiting` token bucket.** That package
   was suggested as the pure-domain candidate. `packages/shared-kernel` stands
   in: it's pure domain and application code with no I/O, and it's one of the
-  two packages the pilot (Issue 417) targets anyway. When the token bucket
+  two packages the pilot targets anyway. When the token bucket
   lands, it's an obvious candidate to add (see
   [Widening the pilot](./mutation-testing.md#widening-the-pilot)).
-- **No workspace coverage aggregation (Issue 412, #524).** The comparison
+- **No workspace coverage aggregation.** The comparison
   uses each package's own `v8` line coverage over the same scope, which is
   what the issue's "compare against the existing line-coverage gates" needs.
 
@@ -214,7 +214,7 @@ the spike, so the following is arithmetic, not a claim:
   The full cost recurs only when the incremental cache is missing.
 - **TODO(measure):** the first pilot CI runs give the real numbers.
 
-**Relation to the test performance budget (Issue 415).** Mutation testing
+**Relation to the test performance budget.** Mutation testing
 must not run inside the `unit`/`integration` suites the budget times. At
 13–116× a normal run, it would swamp them. It belongs in its own
 path-filtered workflow, with its own time limit.
