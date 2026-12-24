@@ -5,6 +5,8 @@ title: "fix: "
 labels: bug
 ---
 
+<!-- This project follows the Code of Conduct: https://github.com/Kyvera-Labs/verixa/blob/main/CODE_OF_CONDUCT.md -->
+
 ## Describe the bug
 
 <!-- A clear description of what's wrong. -->

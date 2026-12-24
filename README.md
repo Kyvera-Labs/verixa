@@ -153,9 +153,10 @@ start:
 
 ## Contributing
 
-Verixa isn't open to outside contributions yet, while the foundations are
-being laid. [`CONTRIBUTING.md`](CONTRIBUTING.md) describes the workflow the
-maintainers use. To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
+Contributions come in through GitHub issues, many of them as part of Drips
+Waves. [`CONTRIBUTING.md`](CONTRIBUTING.md) describes the workflow. Everyone
+taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). To report a
+vulnerability, see [`SECURITY.md`](SECURITY.md).
 
 ## Contributors
 
