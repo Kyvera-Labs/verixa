@@ -16,7 +16,7 @@ const REPO_ROOT = resolve(__dirname, "../..");
 const FIXTURES = resolve(__dirname, "fixtures/privacy-by-design");
 const fixture = (name: string): string => readFileSync(resolve(FIXTURES, name), "utf-8");
 
-describe("Privacy-by-design PR gate (Issue 476 / #548)", () => {
+describe("Privacy-by-design PR gate", () => {
   describe("fixture PR diff", () => {
     it("flags a new Prisma field with no classification entry (positive case)", () => {
       const findings = findUnclassifiedAdditions({

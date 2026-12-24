@@ -90,7 +90,7 @@ function pgbouncerUrl(pgbouncer: StartedTestContainer): string {
   );
 }
 
-describe.skipIf(!dockerReady)("PgBouncer transaction-mode compatibility (Issue 408)", () => {
+describe.skipIf(!dockerReady)("PgBouncer transaction-mode compatibility", () => {
   let network: StartedNetwork;
   let postgres: StartedPostgreSqlContainer;
   let pgbouncer: StartedTestContainer;

@@ -7,14 +7,14 @@ import { checkReadiness } from "../../scripts/launch/check-readiness.js";
 const REPO_ROOT = path.resolve(import.meta.dirname ?? process.cwd(), "..", "..");
 
 /**
- * Tests for v1.0 readiness checklist gate definitions and automation (Issue #493).
+ * Tests for v1.0 readiness checklist gate definitions and automation.
  *
  * These tests verify that:
  * 1. The readiness check runs and produces structured output
  * 2. Gates correctly detect the presence/absence of required files
  * 3. The reporting format is consistent and machine-parseable
  */
-describe("v1.0 Readiness Checklist (Issue #493)", () => {
+describe("v1.0 Readiness Checklist", () => {
   describe("checkReadiness()", () => {
     it("returns a summary with the expected structure", async () => {
       const summary = await checkReadiness(REPO_ROOT);

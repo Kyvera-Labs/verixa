@@ -26,7 +26,7 @@ interface ComposeConfig {
   services?: Record<string, ComposeService>;
 }
 
-describe("Migrations-on-deploy: prisma migrate deploy runner (Issue 392 / #504)", () => {
+describe("Migrations-on-deploy: prisma migrate deploy runner", () => {
   it("migrate.sh script exists and has executable permissions", () => {
     expect(existsSync(MIGRATE_SCRIPT_PATH)).toBe(true);
     const stats = statSync(MIGRATE_SCRIPT_PATH);

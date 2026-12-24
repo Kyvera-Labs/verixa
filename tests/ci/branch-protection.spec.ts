@@ -10,7 +10,7 @@ import {
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
 
-describe("branch protection policy (Issue #478)", () => {
+describe("branch protection policy", () => {
   it("validates the checked-in .github/branch-protection.json against real workflows", () => {
     const rulesetPath = path.join(REPO_ROOT, ".github", "branch-protection.json");
     const workflowsDir = path.join(REPO_ROOT, ".github", "workflows");

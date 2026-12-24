@@ -21,7 +21,7 @@ interface PlanRow {
   readonly "QUERY PLAN": string;
 }
 
-describe.skipIf(!available)("index usage (Issue 055)", () => {
+describe.skipIf(!available)("index usage", () => {
   const prisma = createTestPrismaClient();
 
   /**

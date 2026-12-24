@@ -50,7 +50,7 @@ LH:3
 end_of_record
 `;
 
-describe("coverage-merge (Issue 412)", () => {
+describe("coverage-merge", () => {
   const tmpDir = path.join(process.cwd(), "tests/ci/helpers/__tmp_coverage_test__");
 
   beforeEach(() => {

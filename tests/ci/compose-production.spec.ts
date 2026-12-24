@@ -35,7 +35,7 @@ function resolved(base = BASE, overlay = OVERLAY): ComposeConfig {
   return mergeComposeFiles(parseComposeOverlay(base, overlay)) as ComposeConfig;
 }
 
-describe("Production compose overlay (Issue 385 / #497)", () => {
+describe("Production compose overlay", () => {
   it("resolves to a production topology with no dev ports or source mounts", () => {
     expect(productionTopologyErrors(resolved())).toEqual([]);
   });

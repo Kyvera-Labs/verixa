@@ -11,7 +11,7 @@ import {
   type CoverageBaseline,
 } from "../../infra/ci/coverage-ratchet.js";
 
-describe("coverage-ratchet (Issue 413)", () => {
+describe("coverage-ratchet", () => {
   const sampleBaseline: CoverageBaseline = {
     version: 1,
     updatedAt: "2026-11-19T00:00:00.000Z",

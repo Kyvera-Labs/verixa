@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { databaseAvailability, testDatabaseUrl } from "../integration/helpers/database.js";
 
 /**
- * Reproducible connection-pool checks for Issue 407. Excluded from CI because timing numbers are
+ * Reproducible connection-pool checks. Excluded from CI because timing numbers are
  * machine-specific (see docs/performance/baseline.md); run with:
  *
  *   pnpm --filter @verixa/integration-tests test:load
@@ -60,7 +60,7 @@ async function runLoad(
 
 const databaseAvailable = await databaseAvailability();
 
-describe.skipIf(!databaseAvailable)("connection pool sizing (Issue 407)", () => {
+describe.skipIf(!databaseAvailable)("connection pool sizing", () => {
   it("completes the concurrent target load without pool-exhaustion errors", async () => {
     const prisma = createPrismaClient(testDatabaseUrl(), {
       poolSize: TARGET_POOL_SIZE,
