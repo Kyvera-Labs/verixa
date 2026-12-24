@@ -2,8 +2,6 @@
 
 Verixa treats code style and PR review as shared engineering standards rather than tacit reviewer preferences. This guide explains the tooling conventions (`eslint`, `prettier`, strict TypeScript), the Clean Architecture boundary checks, the security-review bar, and the checklist every PR is reviewed against.
 
----
-
 ## 1. Formatting and Linting Conventions
 
 Verixa splits formatting and correctness across two complementary tools so neither fights the other:
@@ -17,8 +15,6 @@ Verixa splits formatting and correctness across two complementary tools so neith
   - `eslint-config-prettier` last, disabling formatting rules inside ESLint so Prettier remains the single source of truth
 
 See [Code Style](code-style.md) and [TypeScript Conventions](typescript-conventions.md) for rule-level rationale.
-
----
 
 ## 2. Clean Architecture Layering Rule
 
@@ -38,8 +34,6 @@ When reviewing a PR, verify that:
 3. **`infrastructure/`** implements application ports and isolates ORM/network/Redis details.
 4. **`apps/api/src/composition-root.ts`** is the **only** file allowed to wire `Prisma*` repositories and concrete adapters into use cases. Route handlers in `apps/api/src/routes/` translate HTTP requests/responses and never instantiate adapters or contain business logic.
 
----
-
 ## 3. Security-Review Requirements
 
 Per [System Architecture section 6](../../planning/ARCHITECTURE.md#6-cross-cutting-concerns), PRs touching authentication, credentials, tokens, permissions, persistence, or external inputs must satisfy these security checks:
@@ -50,8 +44,6 @@ Per [System Architecture section 6](../../planning/ARCHITECTURE.md#6-cross-cutti
 - **Input validation at boundaries:** HTTP bodies, params, and queries are validated with strict Zod schemas (`.strict()`) registered with OpenAPI (`registerZodSchema`), and domain invariants are enforced in value objects/entities.
 - **Tenant & authorization checks:** Multi-tenant queries enforce `organization_id` isolation and permission checks (`authorization.hasPermission(...)`) without leaking cross-tenant existence.
 - **Threat-model alignment:** Changes introducing a new external surface or trust boundary must align with or update the context's threat model in `docs/security/`.
-
----
 
 ## 4. PR Review Checklist
 

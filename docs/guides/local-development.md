@@ -4,15 +4,11 @@ This guide walks through setting up Verixa on a clean machine — from installin
 
 **Why Docker Compose instead of local Postgres/Redis installs?** Relying on ad-hoc system packages introduces version drift (different PostgreSQL RLS behavior, missing extensions, or incompatible Redis versions). `docker-compose.yml` pins `postgres:16-alpine` and `redis:7-alpine` so every contributor's local environment matches CI.
 
----
-
 ## 1. Prerequisites
 
 - **Node.js `>= 22.13`** (check with `node -v`)
 - **pnpm `11.17.0`** (enable Corepack with `corepack enable` or install via `npm i -g pnpm@11.17.0`)
 - **Docker** and **Docker Compose v2** (`docker compose version`)
-
----
 
 ## 2. Clone and Install Dependencies
 
@@ -29,8 +25,6 @@ If you have not built internal workspace packages yet, compile them once so cros
 ```bash
 pnpm build
 ```
-
----
 
 ## 3. Configure Environment Variables
 
@@ -54,8 +48,6 @@ The default connection strings in `.env.example` already match the services in `
 
 > **Why validate env vars at startup?** `@verixa/config` parses `.env` with Zod at boot so a missing or malformed secret fails immediately with a clear message instead of causing a mysterious runtime error on the first login request.
 
----
-
 ## 4. Start Backing Services, Migrate, and Seed
 
 Start PostgreSQL and Redis in the background:
@@ -75,8 +67,6 @@ pnpm --filter @verixa/database run db:seed
 - `pnpm db:migrate` runs `prisma migrate dev` for local development.
 - `pnpm db:migrate:deploy` applies committed migrations without prompting (matching production/CI).
 
----
-
 ## 5. Run the API Locally
 
 Start the Fastify API in watch mode:
@@ -90,8 +80,6 @@ Verify the server is healthy:
 ```bash
 curl -s http://localhost:3000/health
 ```
-
----
 
 ## 6. Running the Test Suite
 
@@ -116,8 +104,6 @@ Verixa separates fast unit tests from Docker-backed integration tests so you can
   ```bash
   pnpm lint && pnpm typecheck && pnpm test && pnpm format:check
   ```
-
----
 
 ## 7. Troubleshooting
 

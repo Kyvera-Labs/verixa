@@ -259,8 +259,6 @@ correctly, not merely something that compiles.
 
 This guide explains Verixa's composition root architecture, wiring conventions, package boundary enforcement, and coverage gating.
 
----
-
 > This guide was assembled from two separately-written descriptions that a
 > merge left concatenated, each with its own top-level heading. They covered
 > the same subject from different angles rather than contradicting each other,
@@ -286,8 +284,6 @@ We deliberately rejected runtime reflection/DI containers (e.g. Inversify, NestJ
 - **Compile-Time Type Safety:** When a use case gains a dependency or change in configuration, TypeScript immediately flags missing arguments in `composition-root.ts` at build time.
 - **No Hidden Lifecycle Regressions:** In DI containers, missing or circular dependencies fail at runtime during production boot rather than at compile time.
 - **Readability:** Anyone reading `composition-root.ts` can trace the exact instantiation and lifecycle of every component without memorizing container DSLs or token registries.
-
----
 
 ## 2. Multi-Factor Authentication (MFA) Wiring (`packages/mfa`)
 
@@ -321,8 +317,6 @@ Both `RegisterWebAuthnCredential` and `VerifyWebAuthnAssertion` are instantiated
 - `WebAuthnAttestationVerifier`: Validates registration ceremonies and extracts attested public keys.
 - `WebAuthnAssertionVerifier`: Validates authentication ceremonies, cryptographic signatures, and monotonic signature counter clone detection.
 
----
-
 ## 3. Package Encapsulation & Boundary Enforcement
 
 Every context package (`@verixa/identity`, `@verixa/credentials`, `@verixa/mfa`) exposes a curated public surface via its root `index.ts`:
@@ -349,8 +343,6 @@ Every context package (`@verixa/identity`, `@verixa/credentials`, `@verixa/mfa`)
     },
   }
   ```
-
----
 
 ## 4. Coverage Gate Standard
 

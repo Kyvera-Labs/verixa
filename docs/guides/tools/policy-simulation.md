@@ -7,8 +7,6 @@ alternatives were rejected. It is the tooling counterpart to
 exercise) and [policy-cache.md](../../security/policy-cache.md) (the cache the simulator
 deliberately does not use).
 
----
-
 ## Why policies need tests
 
 Every other artifact in this repository is held to a test: a use case has a spec, an adapter

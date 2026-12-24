@@ -42,8 +42,6 @@ git commit (Conventional Commit format)
 [Stage 10] Automated Dependency Maintenance & Safe Auto-Merge
 ```
 
----
-
 ## The Walkthrough: A Single Commit's Journey
 
 To keep the narrative concrete, we follow this hypothetical commit:
@@ -59,8 +57,6 @@ Emits OrganizationMembershipRevoked when a member is removed from an
 organization, enabling audit logging to record tenant boundary changes.
 ```
 
----
-
 ## Stage 1: Commit Hygiene & Local Gates
 
 Before the commit can even be recorded locally, two gates fire:
@@ -74,8 +70,6 @@ Before the commit can even be recorded locally, two gates fire:
    - Configured in root `package.json` and `.husky/pre-commit`.
    - Runs `eslint --fix` and `prettier --write` against staged files only.
    - _Design Decision — Hooks are advisory, not authoritative:_ Pre-commit hooks can be bypassed with `--no-verify`. Therefore, CI never assumes git hooks ran; it re-executes all checks authoritatively.
-
----
 
 ## Stage 2: Monorepo Foundation, Matrix & Caching
 
@@ -103,8 +97,6 @@ Keying the cache strictly on `pnpm-lock.yaml` ensures that:
 - Any edit to `pnpm-lock.yaml` automatically creates an isolated, fresh cache key.
 - A lockfile drift check (`pnpm install --frozen-lockfile`) guarantees no unexpected dependencies creep into CI.
 
----
-
 ## Stage 3: The Build-First Ordering Principle
 
 Before running linting, formatting checks, or test suites, CI executes:
@@ -131,8 +123,6 @@ If dependencies are not compiled prior to running ESLint:
 3. Cascading spurious errors (such as `no-unsafe-assignment` or `no-unsafe-call`) flood the logs on lines that are completely valid code.
 
 Building first, unconditionally, ensures all subsequent checks operate on real type declarations.
-
----
 
 ## Stage 4: Parallel Quality Gates
 
@@ -175,8 +165,6 @@ With workspace artifacts built, CI executes the verification matrix:
    ```
    Vitest runs all test suites. For critical domain packages (`@verixa/identity`), strict coverage thresholds (statements ≥90%, branches ≥85%) fail the build if a PR introduces untested paths.
 
----
-
 ## Stage 5: Ephemeral Infrastructure Testing
 
 Unit tests with in-memory mocks verify business logic, but they structurally cannot test real database behavior (locking, transactions, unique constraint violations, foreign key cascades, and row-level security).
@@ -216,8 +204,6 @@ The CI workflow verifies:
 - PostgreSQL system catalogs confirm `verixa_app` is `NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`.
 - Cross-tenant writes without tenant context are rejected by RLS.
 
----
-
 ## Stage 6: Security & Supply Chain Scanning
 
 Security is treated as a continuous automated gate:
@@ -229,8 +215,6 @@ Security is treated as a continuous automated gate:
 3. **Lockfile Integrity:**
    `pnpm install --frozen-lockfile` ensures `pnpm-lock.yaml` is never out of sync with `package.json`.
 
----
-
 ## Stage 7: Ephemeral Pull Request Preview Environments
 
 For reviewers to inspect changes in a live environment, `.github/workflows/preview-deploy.yml` triggers on PR synchronization:
@@ -239,8 +223,6 @@ For reviewers to inspect changes in a live environment, `.github/workflows/previ
 2. **Ephemeral Provisioning:** Launches an isolated instance of the API alongside PostgreSQL and Redis in an ephemeral namespace keyed by PR number (e.g. `pr-492.preview.verixa.internal`).
 3. **Secrets Isolation:** Preview environments pull credentials exclusively from the `preview` GitHub Environment. Forks cannot access production secrets.
 4. **Teardown Automation:** When the PR is closed or merged, `.github/workflows/preview-teardown.yml` tears down all containers and volumes. A periodic scheduled sweep (`preview-sweep.yml`) cleans up abandoned resources.
-
----
 
 ## Stage 8: Merge to Master & Automated Release
 
@@ -257,8 +239,6 @@ This immediately triggers `.github/workflows/release.yml` powered by `semantic-r
    - Commits the updated changelog back to `master`.
 3. **GitHub Release:** Creates a signed Git tag and publishes a GitHub Release containing release notes and asset checksums.
 
----
-
 ## Stage 9: Multi-Architecture Container Publishing
 
 Following release creation, `.github/workflows/docker-publish.yml` executes (Issues 365, 381, 383):
@@ -273,8 +253,6 @@ Following release creation, `.github/workflows/docker-publish.yml` executes (Iss
    - `ghcr.io/kyvera-labs/verixa-api:v0.2.0` (version release tag)
    - `ghcr.io/kyvera-labs/verixa-api:latest` (master tracking tag)
 
----
-
 ## Stage 10: Automated Dependency Updates & Auto-Merge
 
 Keeping dependencies up to date is automated via Renovate (Issues 372, 373):
@@ -284,8 +262,6 @@ Keeping dependencies up to date is automated via Renovate (Issues 372, 373):
 - **Safe Auto-Merge Policy (`.github/workflows/auto-merge.yml`):**
   - Patch and minor updates that pass all CI stages and do not touch security-sensitive packages (such as `@stellar/stellar-sdk`, `argon2`, or `@verixa/credentials`) are auto-approved and merged.
   - Major version updates and security-sensitive packages always require manual review.
-
----
 
 ## Summary of Real Workflow Files in the Repository
 

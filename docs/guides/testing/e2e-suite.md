@@ -32,8 +32,6 @@ is quicker, but it skips the config and child-process boundary that makes this
 suite useful. Keep the E2E set small and reserve business-rule coverage for
 faster tests below it in the test pyramid.
 
----
-
 ## Test Data Seeding & Isolation Strategy
 
 E2E test suites often suffer from ordering-dependent flakiness and test pollution when tests rely on shared database state or assume sequential execution order. Verixa enforces strict isolation:
@@ -66,8 +64,6 @@ A dedicated meta-test verifies:
 
 - Independent execution ordering (test A followed by B vs. B followed by A produces identical outputs).
 - Error-resilient teardown (a failing assertion does not leak uncleaned records to subsequent tests).
-
----
 
 ## Critical Journey Catalogue
 

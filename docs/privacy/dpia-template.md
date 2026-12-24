@@ -58,8 +58,6 @@ code does not have is worse than none, because it is read as assurance. If a
 control is _planned_ or is the _deployer's_ responsibility, say so in those
 words and carry it into the risk table as unmitigated until it exists.
 
----
-
 ## 1. Summary
 
 _One paragraph: what the processing does, for whom, and the overall conclusion
@@ -181,8 +179,6 @@ item, a new recipient or processor, a change of purpose, a security incident, or
 a change to a control this DPIA relies on. A DPIA is a living record of a
 system that changes; one that is only read at launch describes a system that no
 longer exists.
-
----
 
 ## Decisions behind this template
 

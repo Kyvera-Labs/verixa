@@ -12,8 +12,6 @@ By the end, you'll understand:
 
 This is **not** an API usage guide (see OpenAPI spec for that). It's a deep dive into the design decisions, showing you _why_ the code is shaped this way and what problems each pattern solves.
 
----
-
 ## Why Verification Is Not Part of Identity
 
 The most fundamental design decision in Phase 09 is that identity verification lives in `packages/verification`, **not** `packages/identity`.
@@ -80,8 +78,6 @@ class VerificationRequest {
 - The `User` entity in `packages/identity` is unaware verification exists
 - Integration happens via `subjectUserId` foreign key and domain events (`VerificationDecided`)
 - Multiple verification requests can exist for one user (initial verification, re-verification after document expiry, address verification separate from identity verification)
-
----
 
 ## The Status State Machine: Making Illegal States Unrepresentable
 
@@ -157,8 +153,6 @@ if (result.isErr()) {
 ```
 
 **What you learn from this**: State machines are not over-engineering for simple workflows. They're the difference between "code that works when used correctly" and "code that can't be used incorrectly."
-
----
 
 ## Evidence Storage: Separating Domain from Infrastructure
 
@@ -240,8 +234,6 @@ class S3EvidenceStorage implements EvidenceStorage {
 ```
 
 Domain layer never sees encryption keys, S3 SDK imports, or KMS configuration. It only sees `Result<StorageReference, StorageError>`.
-
----
 
 ## Automated Providers: The Adapter Pattern in Action
 
@@ -345,8 +337,6 @@ class OnfidoProviderAdapter implements VerificationProvider {
 ```
 
 Use cases never see Onfido SDK types—they work against `ProviderCheckResult`, and the adapter handles translation.
-
----
 
 ## The Review Queue: Concurrency Without Races
 
@@ -453,8 +443,6 @@ async claimNextForReview(reviewerId: string): Promise<Result<Request, ClaimError
 
 Prevents queue hoarding (one reviewer claiming 50 cases without deciding any).
 
----
-
 ## Decision Recording: Non-Repudiation
 
 Issue 175 implements `ApproveVerification` and `RejectVerification` with an emphasis on **attribution**—every decision is traceable to a specific reviewer with a specific rationale at a specific time.
@@ -546,8 +534,6 @@ Every verification decision is now:
 - Recorded in the `verification_requests` table (transaction data)
 - Logged in the `audit_events` table (append-only, immutable, hash-chained per Phase 10)
 - Non-repudiable: reviewer cannot deny making the decision (logged session IP, user agent, MFA verification)
-
----
 
 ## The `needs_more_info` Loop: Non-Linear State Machines
 
@@ -645,8 +631,6 @@ The same request cycles through:
 
 All history preserved: original evidence, reviewer notes, re-submissions—everything is attached to one aggregate.
 
----
-
 ## Testing Strategies
 
 ### Unit Tests: Fake Repositories
@@ -735,8 +719,6 @@ describe("PrismaVerificationRequestRepository", () => {
 
 Real database, real concurrency, real `FOR UPDATE SKIP LOCKED` semantics.
 
----
-
 ## What You've Learned
 
 By building this verification workflow, you've seen:
@@ -754,8 +736,6 @@ By building this verification workflow, you've seen:
 6. **Fail-Closed Defaults**: Every external dependency (storage, provider, scanner) fails closed. Degraded mode is "no evidence accepted" or "route to manual review," never "approve without checks."
 
 This is not just verification—it's a blueprint for building any high-stakes workflow where correctness, auditability, and safety matter more than convenience.
-
----
 
 ## Next Steps
 

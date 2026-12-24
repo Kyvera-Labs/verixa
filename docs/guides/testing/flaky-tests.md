@@ -2,8 +2,6 @@
 
 This guide defines the engineering conventions, automated retry mechanics, and time-boxed `@quarantine` process for managing non-deterministic tests in Verixa.
 
----
-
 ## 1. Why Flaky Tests Compound Debt
 
 A **flaky test** is a test that exhibits both passing and failing results across repeated runs with zero code changes (often caused by concurrency race conditions, resource starvation, unseeded PRNGs, wall-clock timing jitter, or shared database state).
@@ -17,8 +15,6 @@ When contributors perceive CI as unreliable:
 3. Developers spend time re-running jobs instead of writing features.
 
 Verixa treats test stability as a first-class production requirement.
-
----
 
 ## 2. Retry Mechanics & Classification Lifecycle
 
@@ -42,8 +38,6 @@ Attempt 1 (Initial Run)
    - The test is **auto-recorded** in `infra/ci/flaky-tests-ledger.json` and reported in the CI step summary table with its retry attempt number and error trace.
 3. **`failing`**: Test fails all attempts. This is classified as a deterministic defect; CI exits with code 1.
 
----
-
 ## 3. The `@quarantine` Convention
 
 When an integration or E2E test is identified as intermittently flaky and cannot be immediately resolved, it may be placed into **quarantine** rather than deleted or commented out.
@@ -65,8 +59,6 @@ it.skip('@quarantine(until=2026-12-15, reason="Redis connection timeout under wo
 - **`issue="#<id>"`**: The tracked GitHub issue assigned to investigate and fix the root cause.
 - **`owner="@handle"`** _(optional)_: The engineer responsible for resolving or driving the fix.
 
----
-
 ## 4. Time-Boxing & Hard Expiration Gate
 
 Unchecked test skipping is a common anti-pattern where tests are disabled and forgotten permanently.
@@ -82,8 +74,6 @@ To eliminate this:
    - Land the bug fix and remove the `@quarantine` tag.
    - Or formally extend the quarantine date with a documented comment on the linked tracking issue explaining the block.
 
----
-
 ## 5. Local CLI Commands
 
 ```bash
@@ -96,8 +86,6 @@ pnpm flaky:track --report test-results.json --output-markdown flaky-summary.md
 # Inspect the tracked flaky tests ledger
 cat infra/ci/flaky-tests-ledger.json
 ```
-
----
 
 ## 6. Design Decisions & Alternatives Rejected
 

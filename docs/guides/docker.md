@@ -269,8 +269,6 @@ docker inspect --format='{{json .State.Health.Status}}' <container-id>
 
 By discarding the build stage (pnpm store, dev dependencies, compilers, source files) and copying only the pruned `/out` bundle, the final `production` runtime container is measurably smaller than the dev/builder stages (typically >65% size reduction).
 
----
-
 ## Extracting a context to its own service
 
 Verixa is built as a **modular monolith** with clean bounded contexts (`packages/*`). Per `ARCHITECTURE.md` §2.6 ("Service-ready later"), the architecture ensures any context can be split into a standalone network microservice with zero changes to domain logic.
@@ -312,8 +310,6 @@ curl http://localhost:3001/health
 ```
 
 If a package cannot compile or start in this template, that immediately surfaces a leaky abstraction or hidden circular dependency on another context.
-
----
 
 ## Multi-architecture builds (`amd64` and `arm64`)
 

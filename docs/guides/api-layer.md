@@ -2,8 +2,6 @@
 
 This document outlines the architecture, integration patterns, and operational boundaries of Verixa's API surface in `apps/api`.
 
----
-
 ## 1. Architectural Strategy: Shared Infrastructure, Plural Surfaces
 
 Verixa exposes two complementary API protocols over HTTP:
@@ -19,8 +17,6 @@ A common microservices anti-pattern is creating a separate Node.js service for G
 2. **Consistent Security & Route Guards**: Running under a shared composition root guarantees authentication plugins, session resolution hooks, and security headers (CSP, HSTS, X-Frame-Options) apply uniformly across both protocols.
 3. **No Domain Duplication**: Resolvers and route handlers call the same underlying use cases instantiated once in `apps/api/src/composition-root.ts`. Neither REST nor GraphQL contains domain logic or direct persistence access.
 4. **No Domain Duplication**: Resolvers and route handlers call the same underlying use cases instantiated once in `apps/api/src/composition-root.ts`. Neither REST nor GraphQL contains domain logic.
-
----
 
 ## 2. GraphQL Bootstrap with Mercurius
 
@@ -45,8 +41,6 @@ export async function registerGraphQLServer(app: FastifyInstance): Promise<void>
   });
 }
 ```
-
----
 
 ## 3. Identity & Organization Types
 
@@ -98,8 +92,6 @@ Code reviews easily miss N+1 regressions because field resolvers look simple and
 - Integration tests count the exact number of repository queries executed for nested queries with multiple members.
 - Tests assert that expanding the number of members does not increase query count.
 
----
-
 ## 4. Architectural Boundaries: Use Case Enforcement
 
 A fundamental rule across Verixa is that **no GraphQL resolver may bypass an application use case to query a repository or Prisma directly**.
@@ -119,8 +111,6 @@ type Query {
 ```
 
 Standard queries such as `{ __typename }` and introspection are handled natively by Mercurius. As Phase 13 progresses, resolvers wrap domain use cases to support granular governance queries, complexity analysis, and depth limiting.
-
----
 
 ## 3. Operational Guarantees & Testing
 
