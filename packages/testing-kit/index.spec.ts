@@ -7,7 +7,7 @@ import * as testingKit from "./index.js";
 
 const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
 
-describe("@verixa/testing-kit public API (Issue 420)", () => {
+describe("@verixa/testing-kit public API", () => {
   it("does not expose the package's internal helpers", () => {
     // Runtime values, checked by name. Both were reachable through the old
     // `export * from "./factories/index.js"`: `unwrapResult` wraps a domain

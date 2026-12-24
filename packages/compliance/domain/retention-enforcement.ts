@@ -1,6 +1,6 @@
 /**
  * Vocabulary shared by the retention enforcement job and the retention policy
- * model (Issue 469). The values mirror `RetentionPolicy.postExpiryAction` and
+ * model. The values mirror `RetentionPolicy.postExpiryAction` and
  * `RetentionPolicy.triggerEvent` so a validated `RetentionPolicySet` can satisfy
  * the job's policy catalog port without a translation layer.
  *

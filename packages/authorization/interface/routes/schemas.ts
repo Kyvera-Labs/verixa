@@ -8,9 +8,8 @@
  *
  * Why JSON Schema here instead of Zod: `@verixa/authorization` intentionally
  * keeps its runtime dependency set to `@verixa/shared-kernel` only (see
- * `packages/authorization/package.json`), and Issue 228 explicitly specifies
- * validating HTTP shape with JSON Schema while letting domain value objects
- * and use cases enforce business rules.
+ * `packages/authorization/package.json`). JSON Schema validates the HTTP
+ * shape; domain value objects and use cases enforce the business rules.
  */
 
 export const authorizationRoleParamsSchema = {

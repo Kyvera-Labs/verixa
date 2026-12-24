@@ -110,7 +110,7 @@ describe("VerifyTotpChallenge", () => {
     }
   });
 
-  describe("Rate limiting (Issue 296 / #310)", () => {
+  describe("Rate limiting", () => {
     it("consults RateLimiter by account, throws RateLimitExceededError and records audit event on limit exceeded", async () => {
       const { fakeRepo, fakeAlgo } = setup();
       const userId = createId<"UserId">();

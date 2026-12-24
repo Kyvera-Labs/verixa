@@ -102,7 +102,7 @@ interface EvaluateBody {
 }
 
 /**
- * Registers the Phase 07 authorization REST routes under the plugin prefix
+ * Registers the authorization REST routes under the plugin prefix
  * (mounted at `/v1/authorization` by the composition root).
  *
  * Every route enforces a belt-and-suspenders permission check before invoking

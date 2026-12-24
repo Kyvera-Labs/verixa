@@ -7,7 +7,7 @@ import {
   type AllowlistBypassEvent,
 } from "./allowlist.js";
 
-describe("RateLimitAllowlist (Issue 304 / 289)", () => {
+describe("RateLimitAllowlist", () => {
   describe("IPv4 CIDR matching", () => {
     it("matches IP within CIDR subnet", () => {
       expect(matchIpv4Cidr("192.168.1.100", "192.168.1.0/24")).toBe(true);

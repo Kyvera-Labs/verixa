@@ -53,7 +53,7 @@ const PASSWORD = "correct horse battery staple";
 const NEW_PASSWORD = "an entirely different passphrase";
 const ANOTHER_PASSWORD = "yet another password phrase";
 
-describe("ChangePassword (Issue 071)", () => {
+describe("ChangePassword", () => {
   let unitOfWork: InMemoryCredentialsUnitOfWork;
   let hasher: Argon2PasswordHasher;
   let rateLimiter: NoopRateLimiter;
@@ -227,7 +227,7 @@ describe("ChangePassword (Issue 071)", () => {
     });
   });
 
-  describe("password history — reuse prevention (Issue 072)", () => {
+  describe("password history — reuse prevention", () => {
     it("rejects reuse of current password", async () => {
       const result = await changePassword.execute({
         userId: user.id,

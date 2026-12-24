@@ -139,7 +139,7 @@ describe("Role aggregate", () => {
     });
   });
 
-  describe("system-role protection invariants (Issue 123)", () => {
+  describe("system-role protection invariants", () => {
     it("throws SystemRoleImmutableError when revoking any permission from a system role", () => {
       const role = unwrap(
         Role.createSystemRole({

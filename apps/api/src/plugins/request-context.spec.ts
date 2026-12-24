@@ -156,7 +156,7 @@ describe("request context and correlation ID plugin", () => {
     await app.close();
   });
 
-  it("links correlationId and traceId in logs and echoes traceId on error responses (Issue 355 / #467)", async () => {
+  it("links correlationId and traceId in logs and echoes traceId on error responses", async () => {
     const logLines: Array<Record<string, unknown>> = [];
     const customStream = {
       write(msg: string) {

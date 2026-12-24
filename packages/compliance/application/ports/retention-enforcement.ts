@@ -7,7 +7,7 @@ import type {
 /**
  * The part of a resolved retention policy the job acts on.
  *
- * Issue 469's `RetentionPolicy` satisfies this shape structurally, so the job
+ * The compliance `RetentionPolicy` satisfies this shape structurally, so the job
  * consumes a `RetentionPolicySet` through `RetentionPolicyCatalog` without this
  * package redeclaring the policy value object or its validation rules.
  */
@@ -92,7 +92,7 @@ export type RetentionHoldDecision =
 /**
  * Legal-hold gate consulted before every enforcement action.
  *
- * Issue 465's eligibility policy and Issue 471's holds own the rules; the job
+ * The eligibility policy and the legal-hold store own the rules; the job
  * only asks whether this record is held. A check that throws is treated as held
  * (fail closed): an unavailable hold store must never let data be deleted.
  */

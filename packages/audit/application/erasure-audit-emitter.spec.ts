@@ -49,7 +49,7 @@ class InMemoryAuditEventRepository implements AuditEventRepository {
   }
 }
 
-describe("ErasureAuditEmitter (Issue 423)", () => {
+describe("ErasureAuditEmitter", () => {
   it("emits a tombstone AuditEvent without any personal-data fields", async () => {
     const repo = new InMemoryAuditEventRepository();
     const emitter = new ErasureAuditEmitter(repo);

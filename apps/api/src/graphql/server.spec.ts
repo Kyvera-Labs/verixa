@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { registerGraphQLServer } from "./server.js";
 
-describe("GraphQL Server Bootstrap (Issue 182 / Roadmap 241)", () => {
+describe("GraphQL Server Bootstrap", () => {
   it("responds to a trivial { __typename } query at /graphql", async () => {
     const app = Fastify({ logger: false });
     await registerGraphQLServer(app);

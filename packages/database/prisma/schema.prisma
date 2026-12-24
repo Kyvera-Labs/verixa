@@ -96,12 +96,12 @@ model User {
   createdAt DateTime @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
 
-  /// Set when the user is soft-deleted; NULL otherwise (Issue 054). Rows are
+  /// Set when the user is soft-deleted; NULL otherwise. Rows are
   /// never removed — everything referencing a user by id must stay
   /// resolvable, and `organizations.owner_id` is ON DELETE RESTRICT precisely
   /// because hard deletion isn't how accounts go away here.
   ///
-  /// Indexed because the erasure/retention job (Phase 24) scans by it: "every
+  /// Indexed because the erasure/retention job scans by it: "every
   /// user deleted more than N days ago" is a range query over this column.
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
 
@@ -267,8 +267,8 @@ model Invitation {
   /// enough to exploit a leaked token, and "it expires eventually" is not a
   /// security property anyone should rely on.
   ///
-  /// Plain SHA-256 rather than a slow KDF like argon2 (which passwords will
-  /// use in Phase 04) is deliberate and the distinction matters: a slow hash
+  /// Plain SHA-256 rather than a slow KDF like argon2 (which passwords
+  /// use) is deliberate and the distinction matters: a slow hash
   /// defends against *offline brute force* of low-entropy secrets that humans
   /// chose. This token is 128 bits of `randomUUID()` entropy, so brute force
   /// is not a threat model, and a fast hash keeps lookup a single indexed
@@ -314,7 +314,7 @@ model Credential {
   /// hashes verifiable after the cost settings are raised.
   passwordHash String @map("password_hash")
 
-  /// Consecutive failed logins since the last success (Issue 067). Reset to
+  /// Consecutive failed logins since the last success. Reset to
   /// zero by a successful login, and by a password change.
   ///
   /// Keeps climbing while the credential is locked rather than stopping at
@@ -330,7 +330,7 @@ model Credential {
   /// nothing in the request path to notice.
   lockedUntil DateTime? @map("locked_until") @db.Timestamptz(3)
 
-  /// Password history for reuse prevention (Issue 072). Ordered most-recent
+  /// Password history for reuse prevention. Ordered most-recent
   /// first: ["current_hash_that_moved_to_history", "older_hash", ...].
   /// Capped at PasswordHistoryPolicy.depth (default 5) entries.
   ///
@@ -349,8 +349,7 @@ model Credential {
   @@map("credentials")
 }
 
-/// Proof that someone controls the email address they registered with
-/// (Issue 068).
+/// Proof that someone controls the email address they registered with.
 ///
 /// Only the SHA-256 digest is stored, never the token. A leaked table is
 /// therefore useless: the raw value exists exactly once, in the email that
@@ -387,7 +386,7 @@ model EmailVerificationToken {
   @@map("email_verification_tokens")
 }
 
-/// Authority to set a new password without knowing the old one (Issue 069).
+/// Authority to set a new password without knowing the old one.
 ///
 /// The most dangerous token in the system: holding one is equivalent to
 /// holding the account. Same storage rules as above, a much shorter lifetime,
@@ -410,7 +409,7 @@ model PasswordResetToken {
   @@map("password_reset_tokens")
 }
 
-/// Append-only, hash-chained record of security-relevant events (Phase 10).
+/// Append-only, hash-chained record of security-relevant events.
 ///
 /// Each row commits to its predecessor, so altering or removing one breaks
 /// every hash after it. That makes the log tamper-*evident* -- not
@@ -447,9 +446,9 @@ model AuditLogEntry {
   hash String @unique
 
   /// Composite indexes for the filtered query paths in
-  /// `PrismaAuditLogRepository.findWithFilters` (Issue 187), all of which
+  /// `PrismaAuditLogRepository.findWithFilters`, all of which
   /// filter on one equality column and then walk the log in `sequence` order
-  /// for keyset pagination (Issue 188).
+  /// for keyset pagination.
   ///
   /// `(actor_id, sequence)` rather than the roadmap's literal
   /// `(actorId, timestamp)`: the query orders by `sequence`, not by time, so
@@ -511,7 +510,7 @@ enum MfaMethodStatus {
 }
 
 // ---------------------------------------------------------------------------
-// Phase 07 — Authorization: RBAC (Issue 128)
+// Authorization: RBAC
 //
 // The RBAC graph is three tables plus a join:
 //
@@ -646,7 +645,7 @@ model UserRoleAssignment {
   @@map("user_role_assignments")
 }
 
-/// A second factor enrolled by a user (Issue 107).
+/// A second factor enrolled by a user.
 ///
 /// TOTP secrets are encrypted at rest using AEAD, not hashed.
 /// The server must decrypt them to compute expected codes during login, but
@@ -681,7 +680,7 @@ model MfaMethod {
   @@map("mfa_methods")
 }
 
-/// WebAuthn / passkey credential bound to an `MfaMethod` and `User` (Issue 562).
+/// WebAuthn / passkey credential bound to an `MfaMethod` and `User`.
 model WebAuthnCredential {
   id String @id @db.Uuid
 
@@ -706,11 +705,11 @@ model WebAuthnCredential {
   @@map("webauthn_credentials")
 }
 
-/// A logged-in session for a user (Issue 096). Maps to the `Session` entity in
+/// A logged-in session for a user. Maps to the `Session` entity in
 /// packages/sessions/domain/entities/session.ts.
 ///
 /// Holds no token material — that lives on `RefreshToken`, one-to-many below
-/// — so that reading a `Session` row for display (Issue 095's "manage your
+/// — so that reading a `Session` row for display (the "manage your
 /// devices" view) can never expose something a token thief could replay.
 /// See docs/security/token-storage.md.
 model Session {
@@ -822,7 +821,7 @@ enum VerificationDecision {
 /// packages/verification/domain/entities/verification-request.ts.
 ///
 /// `assigned_reviewer_id` is a plain UUID with no `reviewers` table behind it,
-/// because whether the caller is a reviewer at all is Phase 07's RBAC concern;
+/// because whether the caller is a reviewer at all is an RBAC concern;
 /// this column records *which* case a reviewer holds, not whether they may.
 /// Keeping it (and the decided-by column) as bare UUIDs also means a
 /// verification record survives the deletion of the reviewer who handled it,
@@ -881,7 +880,7 @@ model VerificationRequest {
   @@map("verification_requests")
 }
 
-/// User-level notification channel preferences (#214).
+/// User-level notification channel preferences.
 /// Absent rows resolve to per-category defaults in the notifications domain.
 model NotificationPreference {
   id        String   @id @db.Uuid

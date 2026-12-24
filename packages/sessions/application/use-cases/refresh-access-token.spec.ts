@@ -149,7 +149,7 @@ describe("RefreshAccessToken", () => {
     expect(Result.isErr(result)).toBe(true);
   });
 
-  describe("Rate limiting (Issue 295 / #309)", () => {
+  describe("Rate limiting", () => {
     it("throws RateLimitExceededError when limiter denies request without consulting store", async () => {
       const recorded: string[] = [];
       const rateLimiter = {

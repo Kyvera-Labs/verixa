@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.20
 #
-# Issue 384 / #496: frontend 1.20 is required for stable `COPY --parents` and
+# Dockerfile frontend 1.20 is required for stable `COPY --parents` and
 # cache mounts. Both are used below to keep dependency installation out of the
 # layer that invalidates on every source edit.
 #
@@ -24,7 +24,7 @@ FROM base AS deps
 # Only the files pnpm resolves the dependency graph from, plus the Prisma
 # schema and config the root `prepare` script needs for `db:generate`. `--parents` keeps
 # their workspace-relative paths without an enumerated list that would rot
-# the moment a new package is added (Issue 050). Copying `packages/` whole
+# the moment a new package is added. Copying `packages/` whole
 # used to invalidate this layer on every package source edit; now a
 # source-only commit reuses the install layer untouched.
 COPY --parents pnpm-workspace.yaml pnpm-lock.yaml package.json tests/package.json apps/*/package.json packages/*/package.json packages/*/tsconfig.json packages/*/prisma/schema.prisma packages/database/prisma.config.ts ./
@@ -96,7 +96,7 @@ RUN set -eu; \
 
 # Drop everything the running process will never read: source maps, type
 # declarations, the compiled output of the test suites, and our own TypeScript
-# sources and coverage output (Issue 216).
+# sources and coverage output.
 #
 # `pnpm deploy --prod` excludes dev dependencies but nothing else. It copies
 # each workspace package directory whole — no package declares a `files` array
@@ -198,7 +198,7 @@ COPY --from=build --chown=verixa:verixa /out .
 USER verixa
 EXPOSE 3000
 
-# Issue 388 — Graceful shutdown & container signal handling:
+# Graceful shutdown and container signal handling:
 #
 # In Docker and Kubernetes, the primary process runs as PID 1.
 # Exec-form ENTRYPOINT (["node", "dist/server.js"]) runs node directly as PID 1,

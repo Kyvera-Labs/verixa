@@ -39,7 +39,7 @@ const PUBLIC_RUNTIME_EXPORTS = [
   "sortParams",
 ];
 
-describe("@verixa/sdk public API (Issue 340)", () => {
+describe("@verixa/sdk public API", () => {
   it("exports exactly the intended runtime surface", () => {
     expect(Object.keys(sdk).sort()).toEqual([...PUBLIC_RUNTIME_EXPORTS].sort());
   });
