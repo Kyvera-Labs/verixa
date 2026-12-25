@@ -10,7 +10,7 @@ import type {
  * Wired as default adapter so use cases work before real limiter exists.
  */
 export class NoopRateLimiter implements RateLimiter {
-  // eslint-disable-next-line @typescript-eslint/require-await, @typescript-eslint/no-unused-vars
+  // eslint-disable-next-line @typescript-eslint/require-await, @typescript-eslint/no-unused-vars -- no-op implementation of the port; the key is intentionally ignored
   async check(key: RateLimitKey): Promise<RateLimitResult> {
     return {
       allowed: true,
@@ -20,12 +20,12 @@ export class NoopRateLimiter implements RateLimiter {
     };
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- no-op implementation of the port; the key is intentionally ignored
   async recordFailure(key: RateLimitKey): Promise<void> {
     // no-op
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- no-op implementation of the port; the key is intentionally ignored
   async reset(key: RateLimitKey): Promise<void> {
     // no-op
   }

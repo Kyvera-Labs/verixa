@@ -11,6 +11,6 @@ export function orThrowDomainError<T, E>(result: Result<T, E>): T {
   }
   // The error type is the domain's (an `Error` subclass in every context);
   // anything else is still thrown as-is rather than re-wrapped.
-  // eslint-disable-next-line @typescript-eslint/only-throw-error
+  // eslint-disable-next-line @typescript-eslint/only-throw-error -- rethrows the domain's own error value unchanged
   throw result.error;
 }

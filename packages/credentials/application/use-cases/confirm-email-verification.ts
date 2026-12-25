@@ -39,7 +39,7 @@ export class ConfirmEmailVerification {
       // check on a lookup result, and its timing reveals only whether the row
       // exists — which the response already reveals. The actual secret
       // comparison, `matchesToken`, is constant-time below.
-      // eslint-disable-next-line security/detect-possible-timing-attacks
+      // eslint-disable-next-line security/detect-possible-timing-attacks -- presence check only; the secret comparison below is constant-time
       if (token === undefined) {
         return Result.err(
           new ValidationError("This verification link is not valid.", { token: ["invalid"] }),

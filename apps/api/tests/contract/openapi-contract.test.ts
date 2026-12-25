@@ -30,8 +30,7 @@ interface OpenApiDocument {
 
 describe("OpenAPI Contract Validation", () => {
   const specPath = fileURLToPath(new URL("../../openapi/openapi.yaml", import.meta.url));
-  // A fixed file in this package, not caller input.
-  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed file in this package, not caller input
   const rawSpec = readFileSync(specPath, "utf-8");
   const spec = parse(rawSpec) as OpenApiDocument;
 

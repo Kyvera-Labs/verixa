@@ -99,7 +99,7 @@ export function transactionSignerContract(params: {
       // implementation that *adds* a `toString` is free to do so, and that is
       // exactly the disclosure being tested. The type cannot see it; the test
       // can.
-      // eslint-disable-next-line @typescript-eslint/no-base-to-string
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- stringifying the signer is the disclosure under test
       expect(String(createSigner())).not.toContain(secretMarker);
     });
 

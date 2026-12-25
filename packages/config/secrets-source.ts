@@ -141,11 +141,10 @@ export class DotenvSecretsSource implements SecretsSource {
     const filePath = options.filePath ? resolve(options.filePath) : resolve(process.cwd(), ".env");
     const parsedFile: Record<string, string> = {};
 
-    // Safe development file read; path is operator-supplied config or local .env
-    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- operator-configured or local .env path read at startup, never request data
     if (existsSync(filePath)) {
       try {
-        // eslint-disable-next-line security/detect-non-literal-fs-filename
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- operator-configured or local .env path read at startup, never request data
         const content = readFileSync(filePath, "utf-8");
         Object.assign(parsedFile, parseDotenv(content));
       } catch (err) {

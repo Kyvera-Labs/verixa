@@ -16,12 +16,12 @@ import { createIdentityLoaders, createIdentityResolvers } from "./resolvers/iden
 
 // Both paths are fixed files in apps/api/graphql, reached the same way from
 // src/ and dist/ (as with openapi/); nothing caller-supplied reaches them.
-// eslint-disable-next-line security/detect-non-literal-fs-filename
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed schema file in apps/api/graphql
 const rootSchema = readFileSync(
   fileURLToPath(new URL("../../graphql/root.graphql", import.meta.url)),
   "utf8",
 );
-// eslint-disable-next-line security/detect-non-literal-fs-filename
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed schema file in apps/api/graphql
 const identitySchema = readFileSync(
   fileURLToPath(new URL("../../graphql/identity.graphql", import.meta.url)),
   "utf8",

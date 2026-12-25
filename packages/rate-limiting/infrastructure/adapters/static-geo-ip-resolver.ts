@@ -66,7 +66,7 @@ export class StaticGeoIpResolver implements GeoIpResolver {
     this.simulatedFailure = options.simulatedFailure;
   }
 
-  // eslint-disable-next-line @typescript-eslint/require-await
+  // eslint-disable-next-line @typescript-eslint/require-await -- async to satisfy the port's Promise contract; there is nothing to await
   async resolve(ip: string): Promise<Result<GeoLocation, GeoIpError>> {
     if (this.simulatedFailure === "timeout") {
       return Result.err(new GeoIpTimeoutError());
