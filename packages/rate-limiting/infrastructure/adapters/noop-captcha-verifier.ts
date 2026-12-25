@@ -24,7 +24,7 @@ export interface NoopCaptchaVerifierOptions {
 export class NoopCaptchaVerifier implements CaptchaVerifier {
   constructor(private readonly options: NoopCaptchaVerifierOptions = {}) {}
 
-  // eslint-disable-next-line @typescript-eslint/require-await
+  // eslint-disable-next-line @typescript-eslint/require-await -- async to satisfy the port's Promise contract; there is nothing to await
   async verify(token: string): Promise<Result<void, CaptchaError>> {
     if (this.options.simulatedFailure === "timeout") {
       return Result.err(new CaptchaTimeoutError());

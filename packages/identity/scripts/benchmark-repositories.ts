@@ -55,8 +55,7 @@ function deltaPct(current: number, baseline: number): number {
 
 function loadBaseline(file: string | undefined): Map<string, BaselineEntry> {
   if (!file) return new Map();
-  // CLI script: path comes explicitly from operator `--baseline <file>` argument.
-  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- path comes from the operator's --baseline argument
   const parsed = JSON.parse(readFileSync(file, "utf8")) as readonly BaselineEntry[];
   return new Map(parsed.map((entry) => [entry.operation, entry]));
 }
@@ -156,10 +155,9 @@ function writeBenchmarkArtifact(results: readonly Measurement[]): void {
     })),
   };
   const resolved = path.resolve(OUTPUT_FILE);
-  // Operator-supplied local/CI output path, not a request value.
-  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- operator-supplied local or CI output path, not request data
   mkdirSync(path.dirname(resolved), { recursive: true });
-  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- operator-supplied local or CI output path, not request data
   writeFileSync(resolved, `${JSON.stringify(artifact, null, 2)}\n`, "utf8");
   console.log(`\nWrote benchmark results to ${resolved}`);
 }
@@ -249,8 +247,7 @@ async function main(): Promise<void> {
     }
 
     if (jsonPath) {
-      // CLI script: path comes explicitly from operator `--json <file>` argument.
-      // eslint-disable-next-line security/detect-non-literal-fs-filename
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- path comes from the operator's --json argument
       writeFileSync(jsonPath, `${JSON.stringify(results, null, 2)}\n`, "utf8");
     }
     writeBenchmarkArtifact(results);

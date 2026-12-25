@@ -83,7 +83,7 @@ function isPathExempt(pathname: string, exemptPaths: readonly (string | RegExp)[
 }
 
 function readSingleHeader(request: FastifyRequest, name: string): string | undefined {
-  // eslint-disable-next-line security/detect-object-injection
+  // eslint-disable-next-line security/detect-object-injection -- header name is a constant or a plugin option, not request data
   const raw = request.headers[name];
   const value = Array.isArray(raw) ? raw[0] : raw;
   return value !== undefined && value.trim().length > 0 ? value.trim() : undefined;
@@ -157,12 +157,12 @@ export function registerCsrfProtection<TLogger extends FastifyBaseLogger>(
     }
 
     const cookies = parseCookieHeader(readSingleHeader(request, "cookie"));
-    // eslint-disable-next-line security/detect-object-injection
+    // eslint-disable-next-line security/detect-object-injection -- cookie name comes from plugin options, not request data
     if (cookies[sessionCookieName] === undefined) {
       return;
     }
 
-    // eslint-disable-next-line security/detect-object-injection
+    // eslint-disable-next-line security/detect-object-injection -- cookie name comes from plugin options, not request data
     const cookieToken = cookies[csrfCookieName];
     const headerToken = readSingleHeader(request, headerName);
 

@@ -169,7 +169,7 @@ export function xlmToStroops(amount: string): number | undefined {
   // is bounded to seven digits, and the anchored shape fails on the first
   // non-digit. Reviewed rather than rewritten — an equivalent pattern without
   // the shape rule would be less readable and no safer.
-  // eslint-disable-next-line security/detect-unsafe-regex
+  // eslint-disable-next-line security/detect-unsafe-regex -- bounded quantifiers on a trimmed amount; reviewed above
   const match = /^(\d+)(?:\.(\d{1,7}))?$/u.exec(amount.trim());
   if (match === null) return undefined;
 

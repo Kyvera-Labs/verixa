@@ -25,7 +25,7 @@ function cell(value: unknown): string {
 
 /** Strips control characters so server-supplied text cannot inject terminal escape sequences. */
 function sanitize(text: string): string {
-  // eslint-disable-next-line no-control-regex
+  // eslint-disable-next-line no-control-regex -- matching control characters is the point of this regex
   return text.replace(/[\u0000-\u001f\u007f]/g, " ");
 }
 

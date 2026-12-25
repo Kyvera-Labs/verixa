@@ -22,8 +22,7 @@ async function main(): Promise<void> {
   const res = await app.inject({ method: "GET", url: "/openapi.json" });
   const repoRoot = resolve(fileURLToPath(new URL("../../../../", import.meta.url)));
   const outPath = resolve(repoRoot, "docs/api/openapi.json");
-  // Fixed repository output path, not user input.
-  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed repository output path, not user input
   writeFileSync(outPath, JSON.stringify(res.json(), null, 2) + "\n", "utf8");
 
   await app.close();

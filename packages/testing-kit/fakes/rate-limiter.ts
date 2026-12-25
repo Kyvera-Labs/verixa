@@ -17,7 +17,7 @@ export class InMemoryRateLimiter implements RateLimiter, ResettableFake {
     this.maxAllowed = maxAllowed;
   }
 
-  // eslint-disable-next-line @typescript-eslint/require-await
+  // eslint-disable-next-line @typescript-eslint/require-await -- async to satisfy the port's Promise contract; the fake is in-memory
   async check(key: RateLimitKey): Promise<RateLimitResult> {
     const serialized = `${key.namespace ?? ""}:${key.action}:${key.identifier}`;
     const current = (this.counts.get(serialized) ?? 0) + 1;
@@ -32,14 +32,14 @@ export class InMemoryRateLimiter implements RateLimiter, ResettableFake {
     };
   }
 
-  // eslint-disable-next-line @typescript-eslint/require-await
+  // eslint-disable-next-line @typescript-eslint/require-await -- async to satisfy the port's Promise contract; the fake is in-memory
   async recordFailure(key: RateLimitKey): Promise<void> {
     const serialized = `${key.namespace ?? ""}:${key.action}:${key.identifier}`;
     const current = (this.counts.get(serialized) ?? 0) + 1;
     this.counts.set(serialized, current);
   }
 
-  // eslint-disable-next-line @typescript-eslint/require-await
+  // eslint-disable-next-line @typescript-eslint/require-await -- async to satisfy the port's Promise contract; the fake is in-memory
   async reset(key?: RateLimitKey): Promise<void> {
     if (key) {
       const serialized = `${key.namespace ?? ""}:${key.action}:${key.identifier}`;

@@ -53,7 +53,7 @@ export function evaluateOperator(
         // policy error, caught and mapped to `invalid_pattern` below rather
         // than thrown. Reviewed rather than rewritten; there is no non-`RegExp`
         // equivalent of the operator.
-        // eslint-disable-next-line security/detect-non-literal-regexp
+        // eslint-disable-next-line security/detect-non-literal-regexp -- the matches operator compiles a policy-authored pattern by design; see above
         return success(new RegExp(right, "u").test(left));
       } catch {
         return { ok: false, reason: "invalid_pattern" };

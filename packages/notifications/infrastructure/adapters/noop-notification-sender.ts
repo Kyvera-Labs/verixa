@@ -31,7 +31,7 @@ export class NoopNotificationSender implements NotificationSender {
     this.simulatedFailure = options.simulatedFailure;
   }
 
-  // eslint-disable-next-line @typescript-eslint/require-await
+  // eslint-disable-next-line @typescript-eslint/require-await -- async to satisfy the port's Promise contract; there is nothing to await
   async send(message: NotificationMessage): Promise<Result<DeliveryReceipt, NotificationError>> {
     if (this.simulatedFailure === "timeout") {
       return Result.err(new NotificationTimeoutError());

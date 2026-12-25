@@ -75,7 +75,7 @@ async function createScratchDatabase(
   // fixed prefix, the pid and random hex, never from input.
   const admin = createPrismaClient(baseUrl);
   try {
-    // eslint-disable-next-line no-restricted-syntax
+    // eslint-disable-next-line no-restricted-syntax -- test-only DDL on a generated database name; identifiers cannot be bound parameters
     await admin.$executeRawUnsafe(`CREATE DATABASE "${name}"`);
   } finally {
     await admin.$disconnect();
@@ -84,7 +84,7 @@ async function createScratchDatabase(
   const drop = async (): Promise<void> => {
     const dropper = createPrismaClient(baseUrl);
     try {
-      // eslint-disable-next-line no-restricted-syntax
+      // eslint-disable-next-line no-restricted-syntax -- test-only DDL on a generated database name; identifiers cannot be bound parameters
       await dropper.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
     } finally {
       await dropper.$disconnect();
