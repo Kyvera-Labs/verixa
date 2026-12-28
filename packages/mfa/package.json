@@ -19,7 +19,7 @@
     "@verixa/shared-kernel": "workspace:*"
   },
   "devDependencies": {
-    "@testcontainers/postgresql": "^12.2.2",
+    "@testcontainers/postgresql": "^12.2.3",
     "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "^5.1.2",
     "tsx": "^4.23.16",
