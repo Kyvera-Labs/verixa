@@ -62,7 +62,7 @@
     "@cyclonedx/cyclonedx-library": "^10.5.1",
     "@eslint/js": "^10.0.1",
     "@semantic-release/commit-analyzer": "^13.0.1",
-    "@semantic-release/github": "^12.0.11",
+    "@semantic-release/github": "^13.0.0",
     "@semantic-release/release-notes-generator": "^14.1.1",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",
