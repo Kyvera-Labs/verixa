@@ -13,7 +13,7 @@
     "lint": "eslint ."
   },
   "devDependencies": {
-    "@testcontainers/postgresql": "^12.2.2",
+    "@testcontainers/postgresql": "^12.2.3",
     "@types/node": "^22.20.8",
     "@types/supertest": "^7.2.1",
     "@verixa/api": "workspace:*",
@@ -32,7 +32,7 @@
     "fastify": "^5.12.9",
     "supertest": "^7.3.2",
     "@verixa/verification": "workspace:*",
-    "testcontainers": "^12.2.2",
+    "testcontainers": "^12.2.3",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }
